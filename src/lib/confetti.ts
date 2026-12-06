@@ -92,6 +92,14 @@ function recipe(id: TemplateId | undefined, scale: number) {
       );
       return;
     }
+    case "hanukkah": {
+      // Gelt and stars burst up from the middle, then sufganiyot rain down.
+      fire({ particleCount: n(80), spread: 110, startVelocity: 45, gravity: 0.9, ticks: 200, scalar: 1.4, origin: { y: 0.6 }, colors: ["#f0a81e", "#ffd36b", "#1c4fd8", "#ffffff"], shapes: ["circle", path("star", STAR)] });
+      later(300, () =>
+        fire({ particleCount: n(18), angle: 270, spread: 140, startVelocity: 10, gravity: 0.6, ticks: 300, scalar: 1.2, origin: { x: 0.5, y: -0.1 }, colors, shapes: t.confetti.emoji.map((e) => emoji(e)) }),
+      );
+      return;
+    }
     case "party": {
       // Neon cannons from all four corners, in quick succession.
       const corners: [number, number, number][] = [[0, 1, 60], [1, 1, 120], [0, 0.1, -30], [1, 0.1, 210]];

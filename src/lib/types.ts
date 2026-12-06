@@ -28,6 +28,7 @@ export const TEMPLATE_IDS = [
   "mitzvah",
   "baby_shower",
   "anniversary",
+  "hanukkah",
   "party",
 ] as const;
 export type TemplateId = (typeof TEMPLATE_IDS)[number];

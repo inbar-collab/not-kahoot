@@ -347,6 +347,38 @@
   --hero-stroke: 0 transparent; --hero-fx: none; --hero-filter: drop-shadow(0 0.05em 0 #4a1a2c) drop-shadow(0 0.15em 0.3em rgb(0 0 0 / 0.5)); --hero-track: 0;
 }
 
+/* Hanukkah: "festival of lights". Blue and white with gold, sticker style
+   with royal-blue outlines, stars of David, gelt and dreidels. */
+[data-theme="hanukkah"] {
+  color-scheme: light;
+  --color-ink-950: #e6efff; --color-ink-900: #ffffff; --color-ink-850: #f4f8ff; --color-ink-800: #d4e2ff;
+  --color-ink-700: #b0c8ff; --color-ink-600: #7fa6f5; --color-ink-500: #4a72c9;
+  --color-mute: #2f4c8c; --color-cream: #0d2a6b;
+  --color-gold: #1c4fd8; --color-gold-soft: #1a46c0; --color-gold-deep: #0d2a6b; --color-accent2: #f0a81e;
+  --color-a1: #1c4fd8; --color-a2: #e8546b; --color-a3: #f0a81e; --color-a4: #0fa3b1;
+  --color-figure: #fff3e6; --color-silver: #d6deec; --color-bronze: #f0c06a;
+  --font-display: var(--font-secular), "Secular One", system-ui, sans-serif;
+  --font-hero: var(--font-secular), "Secular One", system-ui, sans-serif;
+  --hero-weight: 400;
+  --bg-top: #f7faff;
+  --art: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><g fill='none' stroke='%231c4fd8' stroke-opacity='.16' stroke-width='2' stroke-linejoin='round'><path d='M40 22l11 19H29z'/><path d='M40 54L29 35h22z'/><path d='M140 112l8 14h-16z'/><path d='M140 136l-8-14h16z'/></g><g fill='%23f0a81e' fill-opacity='.45'><path d='M100 30l2 6 6 2-6 2-2 6-2-6-6-2 6-2z'/><path d='M30 130l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z'/><circle cx='160' cy='40' r='2.5'/><circle cx='90' cy='160' r='2'/></g></svg>");
+  --art-size: 180px 180px;
+  --glow-1: rgb(255 255 255 / 0.8); --glow-2: rgb(240 168 30 / 0.22);
+  --line: #0d2a6b; --line-w: max(2px, 0.28vh);
+  --card-bg: #ffffff; --card-border: var(--line-w) solid var(--line); --card-shadow: 0 max(4px, 0.55vh) 0 var(--line);
+  --card-blur: none; --card-outline: 0 solid transparent; --card-outline-offset: 0px; --field-line: var(--line);
+  --tile-fill: 100%; --tile-bw: var(--line-w); --tile-line-mix: 0%; --tile-edge: max(4px, 0.6vh); --tile-edge-mix: 0%;
+  --tile-glow: 0px; --tile-gloss: 0.4; --tile-gloss-y: max(2px, 0.35vh); --tile-gloss-b: 0px;
+  --tile-shade: 0; --tile-shade-y: 0px; --tile-shade-b: 0px; --tile-cdrop-y: 0px; --tile-cdrop-b: 0px;
+  --tile-ring-gap: 0px; --tile-ring-w: 0px; --tile-ring-a: 0; --tile-drop: 0 0 0 transparent; --tile-tshadow: none;
+  --a1-ink: #fff; --a2-ink: #fff; --a3-ink: #0d2a6b; --a4-ink: #fff;
+  --btn-bg: #f0a81e; --btn-ink: #0d2a6b; --btn-bw: var(--line-w); --btn-line: var(--line); --btn-edge-c: var(--line);
+  --btn-glow: 0 0 0 transparent; --ghost-bg: #ffffff; --ghost-hover: #f4f8ff; --ghost-edge: var(--line); --ghost-line: var(--line);
+  --chip-bg: #ffffff; --chip-ink: var(--color-cream); --chip-border: max(1.5px, 0.2vh) solid var(--line);
+  --hero-ink: #ffffff; --hero-bg: none; --hero-stroke: 0.08em var(--line);
+  --hero-fx: 0 0.08em 0 var(--line), 0.04em 0.12em 0 #f0a81e; --hero-filter: none; --hero-track: 0.01em;
+}
+
 /* Party: "neon club". Black room, glowing neon-tube outlines, lasers,
    moving spotlights and an equalizer. Neon-sign titles. */
 [data-theme="party"] {
@@ -579,6 +611,8 @@ h1, h2, h3, .font-display {
 @keyframes amb-bob { from { transform: translate3d(0, 0, 0) rotate(var(--r0, -8deg)); } to { transform: translate3d(0, var(--bob, -3vh), 0) rotate(var(--r1, 8deg)); } }
 @keyframes amb-sway { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
 @keyframes amb-spin { to { transform: rotate(360deg); } }
+@keyframes amb-coin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+.amb-coin { animation: amb-coin var(--sw, 1.6s) linear infinite; }
 @keyframes amb-flutter { from { transform: rotate3d(1, 0.4, 0.2, -50deg) rotate(-20deg); } to { transform: rotate3d(1, 0.4, 0.2, 50deg) rotate(40deg); } }
 @keyframes amb-shoot {
   0%, 82% { opacity: 0; transform: translate3d(0, 0, 0) rotate(var(--rot, 25deg)); }
@@ -604,6 +638,7 @@ h1, h2, h3, .font-display {
 
 /* One-shot "moments" when something great happens (see Ambient's Moment). */
 .mom-release { bottom: -26vh; animation: mom-release var(--d) cubic-bezier(0.45, 0, 0.8, 0.6) var(--delay) both; }
+.mom-drop { top: -12vh; animation: mom-drop var(--d) cubic-bezier(0.4, 0, 0.9, 0.7) var(--delay) both; }
 .mom-pop { animation: mom-pop var(--d) cubic-bezier(0.15, 0.7, 0.3, 1) var(--delay) both; }
 .mom-rocket { animation: mom-rocket 2.6s cubic-bezier(0.55, 0, 0.85, 0.4) 0.1s both; }
 .mom-puff { animation: mom-puff 1.8s ease-out var(--delay) both; }
@@ -612,6 +647,7 @@ h1, h2, h3, .font-display {
 .mom-bloom { animation: mom-bloom 1.6s ease-out var(--delay) both; }
 .mom-spark { animation: mom-spark 1.4s ease-out var(--delay) both; }
 
+@keyframes mom-drop { from { transform: translate3d(0, 0, 0) rotate(0); } to { transform: translate3d(var(--dx, 0), 135vh, 0) rotate(var(--r, 180deg)); } }
 @keyframes mom-release { from { transform: translate3d(0, 0, 0) rotate(0); } to { transform: translate3d(var(--dx, 0), -150vh, 0) rotate(var(--r, 8deg)); } }
 @keyframes mom-pop {
   0% { opacity: 0; transform: translate3d(0, 0, 0) scale(0.2) rotate(0); }

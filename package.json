@@ -12,14 +12,18 @@
     "seed": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/seed.ts",
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
-    "test:e2e": "node --env-file-if-exists=.env.local scripts/e2e.mjs"
+    "test:e2e": "node --env-file-if-exists=.env.local scripts/e2e.mjs",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.20.20",
     "@supabase/ssr": "^0.7.0",
     "@supabase/supabase-js": "^2.118.0",
     "canvas-confetti": "^1.9.4",
     "motion": "^14.6.0",
-    "next": "16.4.3",
+    "next": "^16.4.6",
     "qrcode": "^1.5.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -33,13 +37,14 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "^16.4.6",
     "playwright": "^1.63.0",
     "supabase": "^2.122.0",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
-    "vitest": "^5.0.5"
+    "vitest": "^5.0.5",
+    "wrangler": "^4.171.0"
   },
   "engines": {
     "node": ">=20.9"

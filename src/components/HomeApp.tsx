@@ -141,7 +141,7 @@ export function HomeApp() {
       {/* Styles */}
       <section id="styles" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-14">
         <h2 className="mb-8 text-center font-display text-4xl font-black">{s.landTemplatesTitle}</h2>
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
           {TEMPLATE_IDS.map((id, i) => (
             <Reveal key={id} delay={(i % 4) * 0.07}>
               <TemplatePreview t={TEMPLATES[id]} locale={locale} />

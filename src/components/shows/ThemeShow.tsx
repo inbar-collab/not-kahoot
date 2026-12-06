@@ -18,6 +18,7 @@ import { Balloon, Cloud, Rocket } from "../theme/Ambient";
  *   mitzvah        lifted up on chairs, hora style
  *   baby_shower    the great stroller race to the teddy bear
  *   anniversary    riding champagne corks up to two clinking glasses
+ *   hanukkah       stacking a sufganiyah tower under a menorah that lights up
  *   party          a dance-off on rising neon columns, up to the disco ball
  *
  * Used between rounds (leaderboard) and as the grand finale. `elapsed` is
@@ -55,9 +56,9 @@ interface Entry {
   delay: number;
 }
 
-type Ctx = { n: number; done: boolean; settled: boolean; animate: boolean; figW: string; rtl: boolean; finale: boolean };
+type Ctx = { n: number; done: boolean; settled: boolean; animate: boolean; figW: string; rtl: boolean; finale: boolean; /** 0..1 through the show */ frac: number };
 
-const VERTICAL: Partial<Record<TemplateId, true>> = { birthday: true, kids_birthday: true, kids: true, mitzvah: true, anniversary: true, party: true };
+const VERTICAL: Partial<Record<TemplateId, true>> = { birthday: true, kids_birthday: true, kids: true, mitzvah: true, anniversary: true, hanukkah: true, party: true };
 
 export function ThemeShow(props: ShowProps) {
   const { template, standings, s, elapsed, duration, animate, finale = false, hideTitle = false, maxLanes = 8 } = props;
@@ -99,7 +100,7 @@ export function ThemeShow(props: ShowProps) {
       delay: 0,
     };
   });
-  const ctx: Ctx = { n, done, settled, animate, figW: `min(${(vertical ? 50 : 30) / Math.max(n, 4)}vw, ${vertical ? 9 : 7.5}vh)`, rtl, finale };
+  const ctx: Ctx = { n, done, settled, animate, figW: `min(${(vertical ? 50 : 30) / Math.max(n, 4)}vw, ${vertical ? 9 : 7.5}vh)`, rtl, finale, frac: Math.min(1, elapsed / (duration * 1000)) };
   const Scene = SCENES[template] ?? SCENES.birthday!;
 
   return (
@@ -384,6 +385,7 @@ const SCENES: Partial<Record<TemplateId, (p: SceneProps) => ReactNode>> = {
   mitzvah: HoraScene,
   baby_shower: StrollerScene,
   anniversary: CorkScene,
+  hanukkah: SufganiyahScene,
   party: DanceScene,
 };
 
@@ -909,6 +911,80 @@ function DanceScene({ entries, ctx, s }: SceneProps) {
             />
           );
         }}
+      />
+    </>
+  );
+}
+
+// Hanukkah: everyone builds a tower of sufganiyot and stands on top; the
+// menorah above lights one candle at a time as the show goes on, all nine
+// once the leader arrives.
+function Sufganiyah() {
+  return (
+    <span className="relative block h-[3.4vh] w-full shrink-0 rounded-[50%] border-[length:var(--line-w)] border-[var(--line)] bg-[linear-gradient(#fff_0_38%,#e3a25c_42%,#c97f3a)]">
+      <span className="absolute left-1/2 top-[12%] h-[0.9vh] w-[0.9vh] -translate-x-1/2 rounded-full bg-[#e8546b]" />
+    </span>
+  );
+}
+function SufganiyahScene({ entries, ctx, s }: SceneProps) {
+  const lit = ctx.done ? 9 : Math.floor(ctx.frac * 9);
+  // light order: the shamash (middle) first, then from right to left
+  const order = [4, 8, 7, 6, 5, 3, 2, 1, 0];
+  return (
+    <>
+      <div className="absolute left-1/2 top-[1vh] h-[22vh] w-[min(46vh,34vw)] -translate-x-1/2" aria-hidden>
+        <svg viewBox="0 0 220 110" className="absolute inset-0 h-full w-full overflow-visible">
+          {/* arms */}
+          {[1, 2, 3, 4].map((k) => (
+            <path key={k} d={`M${110 - k * 22} 40 Q${110 - k * 22} 78 110 78 Q${110 + k * 22} 78 ${110 + k * 22} 40`} fill="none" stroke="#f0a81e" strokeWidth="6" strokeLinecap="round" />
+          ))}
+          <path d="M110 28v70M84 108h52" stroke="#f0a81e" strokeWidth="7" strokeLinecap="round" />
+          {/* candles */}
+          {Array.from({ length: 9 }, (_, k) => {
+            const x = 22 + k * 22;
+            const y = k === 4 ? 6 : 18;
+            return <rect key={k} x={x - 4} y={y} width="8" height={k === 4 ? 22 : 22} rx="2" fill={k % 2 ? "#ffffff" : "#7fa6f5"} stroke="#0d2a6b" strokeWidth="1.5" />;
+          })}
+        </svg>
+        {Array.from({ length: 9 }, (_, k) => {
+          const on = order.indexOf(k) < lit;
+          return (
+            <motion.span
+              key={k}
+              className="absolute h-[3.6vh] w-[1.8vh] -translate-x-1/2 rounded-[50%_50%_50%_50%/65%_65%_35%_35%] bg-[radial-gradient(circle_at_50%_70%,#fff6c2,#ffb627_55%,#ff5a3c)] shadow-[0_0_2.4vh_#ffb627]"
+              style={{ left: `${((22 + k * 22) / 220) * 100}%`, top: k === 4 ? "-3.2vh" : "1%", transformOrigin: "50% 100%" }}
+              initial={false}
+              animate={on ? { scale: [0, 1.3, 1], opacity: 1 } : { scale: 0, opacity: 0 }}
+              transition={{ duration: 0.4 }}
+            />
+          );
+        })}
+      </div>
+      <Climb
+        entries={entries}
+        ctx={ctx}
+        base={0}
+        span={40}
+        rider={(e) => (
+          <>
+            <Crown show={ctx.settled && e.leader} />
+            <Figure player={e.st.player} pose={ctx.done && e.leader ? "cheer" : "wave"} color={e.color} width={ctx.figW} enter={false} />
+            <Turtle e={e} ctx={ctx} s={s} />
+          </>
+        )}
+        under={(e, h) => (
+          <motion.div
+            className="absolute bottom-0 flex w-[min(7vh,5vw)] -translate-x-1/2 flex-col-reverse overflow-hidden"
+            style={{ left: `${((e.slot + 0.5) / ctx.n) * 100}%` }}
+            initial={ctx.animate ? { height: "0%" } : false}
+            animate={{ height: `${h}%` }}
+            transition={{ duration: ctx.animate ? e.dur : 0, ease }}
+          >
+            {Array.from({ length: 22 }, (_, k) => (
+              <Sufganiyah key={k} />
+            ))}
+          </motion.div>
+        )}
       />
     </>
   );

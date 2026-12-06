@@ -15,7 +15,7 @@ export function TemplatePicker({
   big?: boolean;
 }) {
   return (
-    <div className={`grid gap-3 ${big ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-2 sm:grid-cols-4"}`}>
+    <div className={`grid gap-3 ${big ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-3"}`}>
       {TEMPLATE_IDS.map((id) => {
         const t = TEMPLATES[id];
         const on = value === id;

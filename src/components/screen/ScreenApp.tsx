@@ -164,6 +164,14 @@ function sceneMotion(id: TemplateId) {
         animate: { opacity: 1, y: 0, scale: 1, transition: { type: "spring" as const, stiffness: 170, damping: 18 } },
         exit: { opacity: 0, y: "-14vh", transition: { duration: 0.35, ease: "easeIn" as const } },
       };
+    case "hanukkah":
+      // the scene lights up like a candle
+      return {
+        initial: { opacity: 0, scale: 0.97, filter: "brightness(1.7)" },
+        animate: { opacity: 1, scale: 1, filter: "brightness(1)" },
+        exit: { opacity: 0, filter: "brightness(1.4)" },
+        transition: { duration: 0.6, ease },
+      };
     case "party":
       // a hard zoom like a beat drop
       return {

@@ -88,6 +88,35 @@ const PERSON_PRACTICE = q("חתולים או כלבים – מה {name} {מעד�
 const BIRTHDAY_EXTRA = q("מה הכי חשוב ל{name} ביום ההולדת?", ["שכולם יהיו ביחד", "מתנה מפתיעה", "עוגה טובה", "שקט ושלווה"],
   "What matters most to {name} on {her|his|their} birthday?", ["Everyone together", "A surprise gift", "A great cake", "Peace and quiet"]);
 
+const HANUKKAH: QuestionSeed[] = [
+  q("איזה מילוי סופגנייה {name} {בוחרת|בוחר|בוחרים}?", ["ריבת תות 🍓", "ריבת חלב", "שוקולד 🍫", "בלי מילוי, רק אבקת סוכר"],
+    "Which sufganiyah filling {does|does|do} {name} pick?", ["Strawberry jam 🍓", "Dulce de leche", "Chocolate 🍫", "Plain, just powdered sugar"]),
+  q("עם מה {name} {אוכלת|אוכל|אוכלים} לביבות?", ["שמנת חמוצה", "רסק תפוחים 🍎", "סוכר", "כמו שהן"],
+    "What goes on {name}'s latkes?", ["Sour cream", "Applesauce 🍎", "Sugar", "Nothing at all"]),
+  q("כמה סופגניות {name} {אוכלת|אוכל|אוכלים} בכל החנוכה?", ["אחת, בקושי", "2–3", "5 ומעלה 😅", "מי סופר?"],
+    "How many sufganiyot {does|does|do} {name} eat over Hanukkah?", ["Just one", "2–3", "5 or more 😅", "Who's counting?"]),
+  q("מה {name} {עושה|עושה|עושים} עם דמי חנוכה?", ["{חוסכת|חוסך|חוסכים}", "{קונה|קונה|קונים} מתנה", "ממתקים! 🍬", "{נותנת|נותן|נותנים} לאחרים"],
+    "What would {name} do with Hanukkah gelt?", ["Save it", "Buy a gift", "Candy! 🍬", "Give it away"]),
+  q("על איזו אות הסביבון של {name} ינחת?", ["נ – נס", "ג – גדול", "ה – היה", "פ – פה"],
+    "Which letter would {name}'s dreidel land on?", ["Nun", "Gimel", "Hey", "Shin"]),
+  q("מי מדליק את הנרות אצל {name}?", ["תמיד אותו אחד", "הילדים", "כל ערב מישהו אחר", "כולם ביחד"],
+    "Who lights the candles at {name}'s place?", ["Always the same person", "The kids", "Someone new each night", "Everyone together"]),
+  q("איזה שיר חנוכה {name} {שרה|שר|שרים} הכי חזק?", ["מעוז צור", "באנו חושך לגרש", "סביבון סוב סוב סוב", "רק מזמזמים 😄"],
+    "Which Hanukkah song {does|does|do} {name} sing the loudest?", ["Maoz Tzur", "Banu Choshech", "Sevivon Sov Sov", "Just humming 😄"]),
+  q("מה {name} הכי {אוהבת|אוהב|אוהבים} בחנוכה?", ["האוכל 🍩", "האורות 🕎", "המתנות 🎁", "הזמן עם המשפחה"],
+    "What {does|does|do} {name} love most about Hanukkah?", ["The food 🍩", "The lights 🕎", "The presents 🎁", "Family time"]),
+  q("איזו חנוכייה יש ל{name}?", ["כסף קלאסית", "צבעונית שהילדים הכינו", "חשמלית 💡", "כמה חנוכיות!"],
+    "What kind of menorah {does|does|do} {name} have?", ["Classic silver", "Colorful, made by kids", "Electric 💡", "Several menorahs!"]),
+  q("איפה {name} {תבלה|יבלה|יבלו} בחופשת חנוכה?", ["בבית עם המשפחה", "טיול בטבע", "מוזיאון או הצגה", "בקניון 🛍️"],
+    "Where would {name} spend the Hanukkah break?", ["Home with family", "A nature trip", "A museum or a show", "At the mall 🛍️"]),
+  q("מה {name} {מכינה|מכין|מכינים} הכי טוב בחנוכה?", ["לביבות", "סופגניות ביתיות", "{מזמינה|מזמין|מזמינים} מהמאפייה 😅", "{נותנת|נותן|נותנים} לאחרים לבשל"],
+    "What {does|does|do} {name} make best at Hanukkah?", ["Latkes", "Homemade sufganiyot", "{Orders|Orders|Order} from the bakery 😅", "{Lets|Lets|Let} others cook"]),
+  q("מה מתנת החנוכה המושלמת ל{name}?", ["ספר", "גאדג׳ט", "חוויה", "שוקולד!"],
+    "What's the perfect Hanukkah gift for {name}?", ["A book", "A gadget", "An experience", "Chocolate!"]),
+];
+const HANUKKAH_PRACTICE = q("סופגנייה או לביבה – מה {name} {מעדיפה|מעדיף|מעדיפים}?", ["סופגנייה 🍩", "לביבה 🥔", "את שתיהן!", "אף אחת"],
+  "Sufganiyah or latke – which {does|does|do} {name} prefer?", ["Sufganiyah 🍩", "Latke 🥔", "Both!", "Neither"]);
+
 const KID: QuestionSeed[] = [
   q("מה המאכל האהוב על {name}?", ["פיצה 🍕", "שניצל וצ׳יפס", "פסטה", "גלידה לארוחת ערב 😜"],
     "What's {name}'s favorite food?", ["Pizza 🍕", "Nuggets & fries", "Pasta", "Ice cream for dinner 😜"]),
@@ -308,6 +337,22 @@ export const TEMPLATES: Record<TemplateId, TemplateDef> = {
     answers: ["#b3214f", "#d4607e", "#c8963e", "#6d3a8e"],
     practice: COUPLE_PRACTICE,
     questions: [ANNIVERSARY_EXTRA, ...COUPLE],
+  }),
+  hanukkah: def({
+    id: "hanukkah",
+    emoji: "🕎",
+    name: { he: "חנוכה", en: "Hanukkah" },
+    blurb: { he: "כחול-לבן וזהב: סופגניות, סביבונים ודמי חנוכה", en: "Blue, white and gold: sufganiyot, dreidels and gelt" },
+    defaultGender: "plural",
+    nameLabel: { he: "אצל מי חוגגים? (משפחה / מארחים)", en: "Whose celebration? (family / hosts)" },
+    title: { he: "חנוכה שמח אצל {name}! 🕎", en: "Happy Hanukkah with {name}! 🕎" },
+    cheer: { he: "חג אורים שמח! 🕎", en: "Happy Hanukkah! 🕎" },
+    decor: ["🕎", "🍩", "🪙", "✨", "💙"],
+    confetti: { colors: ["#1c4fd8", "#ffffff", "#f0a81e", "#7fa6f5"], emoji: ["🍩", "🪙"] },
+    swatch: ["#e9f1ff", "#ffffff", "#f0a81e", "#0d2a6b"],
+    answers: ["#1c4fd8", "#e8546b", "#f0a81e", "#0fa3b1"],
+    practice: HANUKKAH_PRACTICE,
+    questions: [...HANUKKAH, ...PERSON.slice(0, 3)],
   }),
   party: def({
     id: "party",

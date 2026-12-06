@@ -191,6 +191,30 @@ const bubbleStyle: CSSProperties = {
   boxShadow: "inset 0 0 1.2vh rgb(255 255 255 / .6)",
 };
 
+/** A gold chocolate coin (gelt), with a star of David. */
+export function Coin() {
+  return (
+    <svg viewBox="0 0 40 40" className="h-full w-full overflow-visible">
+      <circle cx="20" cy="20" r="18" fill="#f0a81e" stroke="#0d2a6b" strokeWidth="2.5" />
+      <circle cx="20" cy="20" r="13" fill="none" stroke="#b8740a" strokeWidth="1.5" />
+      <path d="M20 10.5l6 10.4H14zM20 29.5l-6-10.4h12z" fill="none" stroke="#b8740a" strokeWidth="1.6" strokeLinejoin="round" />
+      <ellipse cx="13" cy="12" rx="3.5" ry="2" fill="#fff" opacity=".55" transform="rotate(-35 13 12)" />
+    </svg>
+  );
+}
+
+/** A dreidel (sevivon), with the letter nun. */
+export function Dreidel({ i = 0 }: { i?: number }) {
+  return (
+    <svg viewBox="0 0 40 60" className="h-full w-full overflow-visible">
+      <path d="M17 1h6v11h-6z" fill="#f0a81e" stroke="#0d2a6b" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M5 12h30v22L20 58 5 34z" style={{ fill: A(i) }} stroke="#0d2a6b" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M5 12h30v6H5z" fill="#fff" opacity=".35" />
+      <text x="20" y="31" textAnchor="middle" fontSize="15" fontWeight="900" fill="#fff" stroke="#0d2a6b" strokeWidth=".8" fontFamily="system-ui">נ</text>
+    </svg>
+  );
+}
+
 // --------------------------------------------------------------- scenes --
 
 function Balloons({ n, outline, spread = 1 }: { n: number; outline: boolean; spread?: number }) {
@@ -333,6 +357,33 @@ const SCENES: Partial<Record<ThemeId, (pick: Pick) => ReactNode>> = {
     </>
   ),
 
+  hanukkah: (pick) => (
+    <>
+      {/* gelt drifting down, spinning like coins */}
+      {range(pick(14, 7, 8)).map((i) => {
+        const sz = 2.2 + rnd(i, 1) * 2;
+        return (
+          <div key={i} className="amb-fall" style={v({ left: `${rnd(i, 2) * 100}%`, width: `${sz}vh`, height: `${sz}vh`, "--d": `${12 + rnd(i, 3) * 10}s`, "--delay": `${-rnd(i, 4) * 22}s`, "--dx": `${(rnd(i, 5) - 0.5) * 8}vw` })}>
+            <div className="amb-coin h-full w-full" style={v({ "--sw": `${1.2 + rnd(i, 6) * 1.6}s` })}>
+              <Coin />
+            </div>
+          </div>
+        );
+      })}
+      {/* dreidels bobbing and tilting at the sides */}
+      {range(pick(6, 4, 3)).map((i) => {
+        const x = rnd(i, 7);
+        const left = x < 0.5 ? 2 + x * 20 : 80 + (x - 0.5) * 32;
+        return (
+          <div key={`d${i}`} className="amb-bob" style={v({ left: `${left}%`, top: `${10 + rnd(i, 8) * 75}%`, width: "4.4vh", height: "6.6vh", "--d": `${1.6 + rnd(i, 9) * 1.4}s`, "--delay": `${-rnd(i, 10) * 3}s`, "--bob": "-2vh", "--r0": "-16deg", "--r1": "16deg" })}>
+            <Dreidel i={i} />
+          </div>
+        );
+      })}
+      <Twinkles n={pick(12, 6, 6)} color="#f0a81e" min={1} max={2.2} shape="spark" />
+    </>
+  ),
+
   party: (pick) => (
     <>
       {range(pick(3, 2, 2)).map((i) => (
@@ -427,6 +478,16 @@ const MOMENTS: Partial<Record<ThemeId, () => ReactNode>> = {
   ),
   baby_shower: () => <Wave n={16} minS={4} maxS={9} render={() => <div className="h-full w-full" style={bubbleStyle} />} />,
   anniversary: () => <Wave n={18} minS={3} maxS={6} render={(i) => <Svg d={HEART} fill={["#b3214f", "#e46a8a", "#f5dcb0"][i % 3]} />} />,
+  // a shower of gelt
+  hanukkah: () =>
+    range(26).map((i) => {
+      const sz = 3 + rnd(i, 1) * 3;
+      return (
+        <div key={i} className="mom-drop" style={v({ left: `${rnd(i, 2) * 100}%`, width: `${sz}vh`, height: `${sz}vh`, "--d": `${1.8 + rnd(i, 3) * 1.2}s`, "--delay": `${rnd(i, 4) * 0.9}s`, "--dx": `${(rnd(i, 5) - 0.5) * 12}vw`, "--r": `${(rnd(i, 6) - 0.5) * 720}deg` })}>
+          <Coin />
+        </div>
+      );
+    }),
   party: () => (
     <>
       <div className="mom-strobe absolute inset-0" style={v({ "--delay": "0s", background: "radial-gradient(circle at 50% 40%, rgb(255 47 180 / .35), transparent 70%)" })} />
