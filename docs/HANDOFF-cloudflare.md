@@ -1,108 +1,87 @@
-# Handoff: deploy Event Quiz (not-kahoot) to Cloudflare
+# Handoff: finish deploying Event Quiz (not-kahoot) to Cloudflare
 
-**Repo:** `inbar-collab/not-kahoot` · **Branch:** `claude/compassionate-ride-i64399` (push only here, no PR unless asked)
-**Goal:** run the app on Cloudflare Workers instead of Vercel, then retire Vercel.
-**Owner:** Inbar (Hebrew + English speaker; prefers short updates and screenshots).
+**Repo:** `inbar-collab/not-kahoot` (public; GitHub repo id `1434872258`). **Branch:** `claude/compassionate-ride-i64399`, which is the repo's default branch. Push only there, and don't open a PR unless asked.
+**Goal:** the app runs on Cloudflare Workers at **https://event-quiz.shelfit-app.workers.dev**. Retire Vercel once the user confirms Cloudflare works.
+**User:** Inbar, who writes in Hebrew and English and likes short updates with screenshots.
 
-## Step 0: wake the database
+## State as of 2026-12-06 (end of the previous session)
 
-On 2026-12-06 the Supabase project `cpeamndnvkiaxopccyto` was **paused** (status `INACTIVE`, the free-tier pause after inactivity). Every database call timed out, so the live site couldn't run games.
+### Already done
+- **Supabase project `cpeamndnvkiaxopccyto` was paused.** A restore was started with Supabase MCP `restore_project`, and its status was `COMING_UP`.
+- **Cloudflare (account `0a3db6591d83376a14777cd3fc9b70ee`, workers.dev subdomain `shelfit-app`):**
+  - Worker **`event-quiz`** is created. It currently runs a placeholder that says "Event Quiz is being deployed…".
+  - Its workers.dev address is enabled.
+  - Plain-text variables already on it: `NEXT_PUBLIC_SUPABASE_URL=https://cpeamndnvkiaxopccyto.supabase.co`, `NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_oHJg65nYirIrEyB4egDDEA_3VyaNgkH` (a public key), and `APP_BASE_URL=https://event-quiz.shelfit-app.workers.dev`.
+- **Repo:**
+  - OpenNext adapter set up: `wrangler.jsonc` (Worker `event-quiz`, `keep_vars: true` so the variables and secrets above survive deploys) and `open-next.config.ts`.
+  - `npx opennextjs-cloudflare build` succeeds locally. It warns that Node middleware (`src/proxy.ts`) and Cache Components are only partly supported on Cloudflare.
+- **Pushed features:** Hanukkah template, question timer and autopilot, and the soft "product quiz" phone design.
 
-1. Restore it: Supabase MCP `restore_project`, or the user clicks "Restore" in the Supabase dashboard.
-2. Wait until `get_project` shows `ACTIVE_HEALTHY`.
-3. Apply the two pending migrations, in this order:
-   - `supabase/migrations/20261206000000_hanukkah_template.sql`
-   - `supabase/migrations/20261206000100_question_timer.sql`, which adds the question timer and autopilot columns and updates `start_game`.
+### Not done yet, in order
 
-   Use Supabase MCP `apply_migration`, with the file contents. **The deployed code (Vercel or Cloudflare) reads the new columns, so games won't load until the timer migration is applied.**
+1. **Database:**
+   - Wait for `get_project` to show `ACTIVE_HEALTHY`.
+   - Apply these two migrations with Supabase MCP `apply_migration` (name + file contents), in order:
+     1. `supabase/migrations/20261206000000_hanukkah_template.sql`
+     2. `supabase/migrations/20261206000100_question_timer.sql`
+   - The current code reads the new columns, so games won't load anywhere (Vercel or Cloudflare) until the second one is applied.
+   - Confirm with `list_migrations`.
+2. **Automatic deploys from GitHub (Workers Builds),** through the `cloudflare` MCP server (`mcp__cloudflare__execute`).
+   - A GitHub connection for org `inbar-collab` already exists (`provider_account_id` `346214457`, made for the `shelfit` Worker), and its build token can be reused (`build_token_uuid` `20bc7dbf-df8d-49b4-907d-3eec06b108a0`).
+   - The previous session was about to run the call below:
+   ```js
+   async () => {
+     const scripts = (await cloudflare.request({ method: "GET", path: `/accounts/${accountId}/workers/scripts` })).result;
+     const tag = scripts.find((s) => s.id === "event-quiz").tag;
+     const conn = await cloudflare.request({ method: "PUT", path: `/accounts/${accountId}/builds/repos/connections`,
+       body: { provider_type: "github", provider_account_id: "346214457", provider_account_name: "inbar-collab", repo_id: "1434872258", repo_name: "not-kahoot" } });
+     const trig = await cloudflare.request({ method: "POST", path: `/accounts/${accountId}/builds/triggers`, body: {
+       external_script_id: tag, repo_connection_uuid: conn.result.repo_connection_uuid,
+       build_token_uuid: "20bc7dbf-df8d-49b4-907d-3eec06b108a0", trigger_name: "Event Quiz (deploy on push)",
+       build_command: "npx opennextjs-cloudflare build", deploy_command: "npx opennextjs-cloudflare deploy",
+       root_directory: "/", branch_includes: ["claude/compassionate-ride-i64399"], branch_excludes: [],
+       path_includes: ["*"], path_excludes: ["docs/*", "*.md"], build_caching_enabled: true } });
+     await cloudflare.request({ method: "PATCH", path: `/accounts/${accountId}/builds/triggers/${trig.result.trigger_uuid}/environment_variables`, body: {
+       NEXT_PUBLIC_SUPABASE_URL: { is_secret: false, value: "https://cpeamndnvkiaxopccyto.supabase.co" },
+       NEXT_PUBLIC_SUPABASE_ANON_KEY: { is_secret: false, value: "sb_publishable_oHJg65nYirIrEyB4egDDEA_3VyaNgkH" },
+       APP_BASE_URL: { is_secret: false, value: "https://event-quiz.shelfit-app.workers.dev" } } });
+     return trig.result.trigger_uuid;
+   }
+   ```
+   - If the repo connection is refused, the Cloudflare GitHub app may only have access to `shelfit`. Ask the user to add `not-kahoot` to the app: GitHub → Settings → Applications → Cloudflare Workers and Pages → Repository access.
+   - Then start a build: `POST /accounts/{id}/builds/triggers/{trigger_uuid}/builds` with `{ "branch": "claude/compassionate-ride-i64399" }`.
+   - Follow it with `GET .../builds/builds/{build_uuid}` and `.../logs`. Fix any build failure in the repo and push; each push re-deploys.
+3. **Secrets. Only the user can do this.**
+   - The previous session could not and should not read them: Vercel stores `GEMINI_API_KEY` as write-only, and a safety check blocked reading the service key.
+   - Ask the user to add two **Secrets** in the Cloudflare dashboard: Workers & Pages → `event-quiz` → Settings → Variables and Secrets → Add → type **Secret**.
+     - `SUPABASE_SERVICE_ROLE_KEY`: from Supabase → Project Settings → API Keys, the secret key (`sb_secret_…`).
+     - `GEMINI_API_KEY`: from Google AI Studio. Only the AI quiz builder needs it.
+   - Never ask them to paste secrets into the chat.
+4. **Google sign-in. Only the user can do this.** In Supabase → Authentication → URL Configuration, add `https://event-quiz.shelfit-app.workers.dev/**` to Redirect URLs. Change the Site URL when Cloudflare becomes the main address.
+5. **Test the live Worker.**
+   - The cloud session's network blocks `*.workers.dev` and `*.supabase.co`. Propose adding the exact host `event-quiz.shelfit-app.workers.dev` with `update_environment`, or read Worker logs through the API (observability is on).
+   - Check:
+     - The landing page loads.
+     - `/api/me` responds.
+     - Creating a quiz after Google sign-in works.
+     - The TV `/screen/CODE`, guest `/join/CODE` and star links work.
+     - Photo upload works.
+     - The timer and autopilot work.
+   - **Risk:** under local `wrangler dev`, every page returned 500 with `Request was cancelled` (an outbound fetch failing). That's probably only the sandbox's network, but if the real Worker shows it too:
+     - First suspect: `src/proxy.ts`, which runs as Node middleware and refreshes the Supabase session.
+     - Second suspect: `cacheComponents: true` in `next.config.ts`.
+6. **Retire Vercel** (project `prj_9sIiKXCALybZPzqQ4LjnN48SuFam`, team `inbar204-3815`, domain `eventquiz-party.vercel.app`) only after the user confirms Cloudflare works: pause it with the Vercel MCP and remove `vercel.json`.
 
-Tell the user that free projects pause again after about 7 days without traffic. A paid plan, or a small scheduled ping, avoids that.
+## Notes
 
-## What the app is
-
-A Kahoot-style party quiz built on Next.js 16.4.6 (App Router, `cacheComponents`, `src/proxy.ts`), React 19, Tailwind v4.
-
-- **Supabase:** auth with Google login, Postgres, Realtime and Storage. The Supabase project ref is `cpeamndnvkiaxopccyto`.
-- **AI:** Gemini REST API for the quiz builder.
-- **Live today:** https://eventquiz-party.vercel.app, Vercel project `prj_9sIiKXCALybZPzqQ4LjnN48SuFam`, team `inbar204-3815`.
-
-## Already done (committed on the branch)
-
-1. **Hanukkah template**, the 9th theme:
-   - Template data, questions and strings: `src/lib/templates.ts`, `src/lib/types.ts`, `src/lib/strings.ts`, `src/server/ai.ts`.
-   - Look and animations: CSS theme `[data-theme="hanukkah"]` in `src/app/globals.css`, falling-gelt and dreidel backdrop in `src/components/theme/Ambient.tsx`, celebration in `src/lib/confetti.ts`.
-   - Score show: the sufganiyah tower under a menorah, in `src/components/shows/ThemeShow.tsx`.
-   - **DB migration not yet applied to production:** `supabase/migrations/20261206000000_hanukkah_template.sql`. It widens the `games_template_check` constraint. Until it's applied, creating a Hanukkah quiz fails in production. Apply it with the Supabase MCP (`apply_migration`), then confirm with `list_migrations`.
-   - Not yet screenshot-checked in the browser. Typecheck, lint and the 20 unit tests pass.
-2. **Cloudflare adapter set up (OpenNext):**
-   - `@opennextjs/cloudflare` 1.20 and `wrangler` 4.171 are installed, and Next was bumped to 16.4.6 (OpenNext needs at least 16.4.5).
-   - Config files: `wrangler.jsonc` (Worker name `event-quiz`, `nodejs_compat`, assets in `.open-next/assets`, self-reference service binding) and `open-next.config.ts` (static-assets incremental cache, so no R2 or KV is needed).
-   - Scripts: `npm run cf:build`, `npm run cf:preview`, `npm run cf:deploy`.
-   - `npx opennextjs-cloudflare build` **succeeds**, with two warnings:
-     - "Node.js middleware support is experimental", because of `src/proxy.ts`.
-     - "Cache Components are not fully supported on Cloudflare yet". See https://github.com/opennextjs/opennextjs-cloudflare/pull/1318.
-   - OpenNext was chosen over vinext so the real Next build stays unchanged. Cloudflare's own guidance prefers vinext for new projects; reconsider vinext only if OpenNext can't be made to work.
-
-## Open problem to check first
-
-Under local `wrangler dev` (port 8787), every page returned **500** and `/api/me` returned 200. The log shows `Error: Request was cancelled` from miniflare's undici fetch, meaning an outbound fetch failed. It's most likely a sandbox artifact: miniflare doesn't use the container's `HTTPS_PROXY`, so the Worker can't reach Supabase or anything else from the cloud container. It may not be a real bug.
-
-How to check:
-
-- **Option A:** deploy and test on the real `*.workers.dev` URL. That URL has to be reachable from the session. Ask to allow that exact host, or check through the Cloudflare MCP.
-- **Option B:** run a local Supabase (`npx supabase start`, which needs Docker), build with local `NEXT_PUBLIC_*` values, and test against `127.0.0.1`.
-
-If pages still fail after that:
-
-- **First suspect: `src/proxy.ts`** (Node middleware on Cloudflare). It refreshes the Supabase session. Try making it edge-compatible, or narrowing its `matcher`.
-- **Second suspect: `cacheComponents: true`** in `next.config.ts`. Removing it may need small page changes around `Suspense` and `connection()`.
-- Run `npm run test:e2e` against the Worker as the final check: `BASE=http://127.0.0.1:8787 node scripts/e2e.mjs`, with a local Supabase.
-
-## Deploying
-
-The Cloudflare MCP plugin (`https://mcp.cloudflare.com/mcp`) **failed to connect in the previous session**, because the session's network blocked `mcp.cloudflare.com`. If it fails again, ask the user to allow `mcp.cloudflare.com` in the environment's network settings, or propose that with `update_environment`. The user **declined** pasting an API token through the credential form, so use the MCP or the dashboard, not a token in the container.
-
-Recommended path is **Workers Builds** (Git integration, like Vercel):
-
-1. In the Cloudflare dashboard: **Workers & Pages → Create → Import a repository**, then pick `inbar-collab/not-kahoot` and the branch above. This is a one-time GitHub connection the user does themselves.
-2. Settings:
-   - Build command: `npx opennextjs-cloudflare build`
-   - Deploy command: `npx opennextjs-cloudflare deploy`
-   - Root: `/`
-3. **Build variables.** These are needed at build time because `NEXT_PUBLIC_*` values are inlined into the client bundle:
-   - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-
-   Both are public values. The container has them as environment variables.
-4. **Runtime secrets and vars on the Worker** (dashboard, or through the MCP: `PUT /accounts/{account_id}/workers/scripts/event-quiz/secrets`):
-   - Secrets: `SUPABASE_SERVICE_ROLE_KEY` (in the container env) and `GEMINI_API_KEY` (stored on Vercel; ask the user before copying it).
-   - Vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `APP_BASE_URL` set to the final Cloudflare URL.
-   - Optional: `GEMINI_MODEL`.
-   - Never set `AI_MOCK` or the test-mode variables in production.
-5. **Supabase Auth, done by the user in the Supabase dashboard:** Authentication → URL Configuration. Add the new Cloudflare URL (`https://<worker>.<subdomain>.workers.dev/**`, plus any custom domain) to the Redirect URLs, and update the Site URL once Cloudflare is the main site. Google sign-in fails until this is done.
-6. Verify on the live Worker:
-   - The landing page loads.
-   - Google sign-in works, and the dashboard and creating a quiz work, including a Hanukkah one.
-   - The TV `/screen/CODE`, guest `/join/CODE` and star links work.
-   - Photo upload works.
-   - The AI builder replies.
-   - Check Worker logs for errors (observability is on).
-7. **Retire Vercel** only after the user confirms Cloudflare works: pause the Vercel project (Vercel MCP) or disconnect its Git integration, and remove `vercel.json`.
-
-## Rules carried over from the user
-
-- Don't push family photos to the public repo. Don't paste secrets into chat or code. `.env*` files stay gitignored.
-- Don't put model names in commits or PRs. End commits with the session's `Co-Authored-By` and `Claude-Session` lines.
-- Show the user screenshots of results. Before pushing, run `npm run typecheck`, `npx eslint src`, `npx vitest run` and `npx next build` (or `npm run cf:build`).
-- Next 16 here differs from older versions: read `node_modules/next/dist/docs/` before changing Next APIs (see `AGENTS.md`).
-
-## Useful local setup (fresh container)
-
-```sh
-npm ci
-# local Supabase (Docker): start containerd + dockerd if needed, then
-SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io npx supabase start
-# put the local keys in .env.local, then:
-set -a; . ./.env.local; set +a; npx next dev
-node scripts/e2e.mjs   # full game test (BASE defaults to http://localhost:3000)
-```
+- **Cloudflare MCP:** works (`whoami` returned inbar204@gmail.com). It can't create API tokens (OAuth has no scope for that), so deploy through Workers Builds, not wrangler with a token. The user declined giving a token through the credential form.
+- **Don't** put model names in commits. End commits with the session's `Co-Authored-By` / `Claude-Session` lines. Don't push family photos. `.env*` stays gitignored.
+- **Local dev:**
+  - Local Supabase runs in Docker: start containerd and dockerd, then `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io npx supabase start`.
+  - The container's environment variables point at production, so run with `set -a; . ./.env.local; set +a`.
+  - Turbopack in this container sometimes serves stale CSS after editing `globals.css`. Fix: stop `next dev`, `rm -rf .next`, restart.
+- **Tests:**
+  - `npx vitest run` (30 tests).
+  - `node scripts/e2e.mjs` (full game; needs local Supabase and `next dev`).
+  - `npx eslint src scripts`, `npx tsc --noEmit`.
+- **Next 16 here differs from older versions:** read `node_modules/next/dist/docs/` before changing Next APIs (see `AGENTS.md`).
