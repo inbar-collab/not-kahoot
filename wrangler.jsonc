@@ -1,6 +1,7 @@
 // Cloudflare Workers config for Event Quiz (built with OpenNext:
 // `npm run cf:build`, preview with `npm run cf:preview`, deploy with `npm run cf:deploy`).
 // Secrets (SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY) are set on the Worker, never here.
+// Deployed by Cloudflare Workers Builds from GitHub on every push.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "event-quiz",
@@ -15,5 +16,9 @@
     // Self-reference used by OpenNext for caching (must match "name").
     { "binding": "WORKER_SELF_REFERENCE", "service": "event-quiz" }
   ],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Variables (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  // APP_BASE_URL) and secrets are set on the Worker in Cloudflare, not here;
+  // keep them on every deploy.
+  "keep_vars": true
 }
