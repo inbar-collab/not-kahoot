@@ -1,11 +1,15 @@
 "use client";
+import { secondsLeft } from "@/hooks/useAutoTick";
+import { useElapsed } from "@/hooks/useElapsed";
 import type { PresenceMeta } from "@/hooks/useLiveGame";
+import { dueAtMs } from "@/lib/autopilot";
 import { allowedActions, isLeaderboardDue, suggestedAction, type MachineContext } from "@/lib/state-machine";
 import { roundLabel, type Strings } from "@/lib/strings";
 import type { AdminSnapshot, ControlAction } from "@/lib/types";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { Section } from "./Section";
+import { TimerSettings } from "./SettingsPanel";
 import type { AdminActions } from "./useAdminActions";
 
 type Confirm = (message: string, confirmLabel?: string) => Promise<boolean>;
@@ -31,12 +35,14 @@ export function GamePanel({
   actions,
   confirm,
   online,
+  msInState,
 }: {
   snap: AdminSnapshot;
   s: Strings;
   actions: AdminActions;
   confirm: Confirm;
   online: PresenceMeta[];
+  msInState: () => number;
 }) {
   const { game, round } = snap;
   const ctx = machineFromSnapshot(snap);
@@ -84,6 +90,7 @@ export function GamePanel({
           ) : null
         }
       >
+        <AutoStatus snap={snap} s={s} msInState={msInState} />
         <div className="mb-3 flex flex-wrap gap-2 text-base">
           <Dot on={tvOnline} label={tvOnline ? s.adminTvOnline : s.adminTvOffline} />
           <Dot on={birthdayOnline} label={birthdayOnline ? s.adminBirthdayOnline : s.adminBirthdayOffline} />
@@ -178,6 +185,8 @@ export function GamePanel({
         </Button>
       </Section>
 
+      {game.state === "LOBBY" && <TimerSettings snap={snap} s={s} actions={actions} />}
+
       {/* Players */}
       <Section
         title={s.adminPlayers(snap.players.length)}
@@ -251,5 +260,29 @@ function Dot({ on, label }: { on: boolean; label: string }) {
       <span className={`h-2.5 w-2.5 rounded-full ${on ? "bg-gold" : "bg-ink-500"}`} aria-hidden />
       {label}
     </span>
+  );
+}
+
+/** The question timer and what autopilot will do next, live. */
+function AutoStatus({ snap, s, msInState }: { snap: AdminSnapshot; s: Strings; msInState: () => number }) {
+  const { game, round } = snap;
+  const seconds = round?.seconds ?? 0;
+  const due = dueAtMs({ state: game.state, seconds, autoAdvance: game.autoAdvance });
+  const elapsed = useElapsed(msInState, (due ?? 0) + 200, game.stateChangedAt);
+  const timer = game.state === "QUESTION_OPEN" ? secondsLeft(seconds, elapsed) : null;
+  const next = game.autoAdvance && due !== null && game.state !== "QUESTION_OPEN" ? Math.max(0, Math.ceil((due - elapsed) / 1000)) : null;
+  if (timer === null && !game.autoAdvance) return null;
+  return (
+    <div className="mb-3 flex flex-wrap items-center gap-2 text-base font-bold" aria-live="off">
+      {timer !== null && (
+        <span className={`rounded-full px-3 py-1 tabular-nums ${timer <= 5 ? "bg-[#e5383b] text-white" : "bg-gold/15 text-gold-soft"}`}>{s.adminTimerLeft(timer)}</span>
+      )}
+      {game.autoAdvance && game.state !== "LOBBY" && game.state !== "FINISHED" && (
+        <span className="rounded-full bg-ink-800 px-3 py-1">
+          {s.adminAutoOn}
+          {next !== null && <span className="ms-2 font-normal text-mute tabular-nums">· {s.adminAutoNext(next)}</span>}
+        </span>
+      )}
+    </div>
   );
 }

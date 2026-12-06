@@ -66,6 +66,8 @@ export interface PublicGame {
   practiceRounds: number;
   soundsEnabled: boolean;
   allowLateJoin: boolean;
+  /** Autopilot: reveal, results and the next question run by themselves. */
+  autoAdvance: boolean;
   /** Server clock at the time the snapshot was built (ISO). */
   serverNow: string;
 }
@@ -97,6 +99,8 @@ export interface RoundBase {
   options: string[];
   photoUrl: string | null;
   practice: boolean;
+  /** Time limit in seconds (0 = no timer), counted from when voting opened. */
+  seconds: number;
 }
 
 export interface RoundReveal {
@@ -155,6 +159,8 @@ export interface AdminQuestion {
   photoPath: string | null;
   active: boolean;
   practice: boolean;
+  /** Own time limit (null = the quiz default, 0 = no timer). */
+  seconds: number | null;
 }
 
 export interface AdminLibraryPhoto {
@@ -183,6 +189,9 @@ export interface AdminSettings {
   leaderboardEvery: number;
   soundsEnabled: boolean;
   allowLateJoin: boolean;
+  /** Default time limit per question in seconds (0 = no timer). */
+  questionSeconds: number;
+  autoAdvance: boolean;
 }
 
 export interface AdminSnapshot {

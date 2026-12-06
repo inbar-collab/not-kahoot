@@ -2,6 +2,7 @@
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useLiveGame } from "@/hooks/useLiveGame";
+import { useAutoTick } from "@/hooks/useAutoTick";
 import { useTheme } from "@/hooks/useTheme";
 import { api, gamePath } from "@/lib/api";
 import { getStrings } from "@/lib/strings";
@@ -37,9 +38,10 @@ export function AdminApp({
   const [tab, setTab] = useState<Tab>("game");
 
   const load = useCallback(() => api.get<AdminSnapshot>(gamePath(code, "admin"), { bearer: token }), [code, token]);
-  const { data, error, connection, online, refresh } = useLiveGame({ load, presence: PRESENCE });
+  const { data, error, connection, online, refresh, msInState } = useLiveGame({ load, presence: PRESENCE });
   const s = getStrings(data?.game);
   useTheme(data?.game.template, data?.game.locale);
+  useAutoTick(data?.game, data?.round?.seconds ?? 0, msInState, 800);
   const actions = useAdminActions(code, token, s, refresh);
   const [confirm, dialog] = useConfirm({ confirmLabel: s.confirm, cancelLabel: s.cancel });
   const { setMessage } = actions;
@@ -98,7 +100,7 @@ export function AdminApp({
         {!data.owned && <ClaimBanner code={code} token={token} s={s} />}
         {tab === "game" && (
           <>
-            <GamePanel snap={data} s={s} actions={actions} confirm={confirm} online={online} />
+            <GamePanel snap={data} s={s} actions={actions} confirm={confirm} online={online} msInState={msInState} />
             <LinksPanel base={base} code={data.game.code} title={data.game.title} birthdayToken={data.birthdayToken} s={s} />
           </>
         )}

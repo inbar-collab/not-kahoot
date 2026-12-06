@@ -48,6 +48,8 @@ export async function updateSettings(game: GameRow, input: Record<string, unknow
   if ("leaderboardEvery" in input) patch.leaderboard_every = intOrNull(input.leaderboardEvery, 0, 200) ?? 0;
   if ("soundsEnabled" in input) patch.sounds_enabled = !!input.soundsEnabled;
   if ("allowLateJoin" in input) patch.allow_late_join = !!input.allowLateJoin;
+  if ("questionSeconds" in input) patch.question_seconds = intOrNull(input.questionSeconds, 0, 600) ?? 0;
+  if ("autoAdvance" in input) patch.auto_advance = !!input.autoAdvance;
   if (Object.keys(patch).length === 0) return;
   const { error } = await db().from("games").update(patch).eq("id", game.id);
   if (error) throw error;
@@ -80,7 +82,8 @@ async function getQuestion(game: GameRow, id: unknown): Promise<QuestionRow> {
 }
 
 export async function saveQuestion(game: GameRow, input: Record<string, unknown>): Promise<string> {
-  const q = cleanQuestion(input);
+  // "seconds": null = the quiz default, 0 = no timer, otherwise the limit.
+  const q = { ...cleanQuestion(input), ...("seconds" in input ? { seconds: intOrNull(input.seconds, 0, 600) } : {}) };
   if (input.id) {
     const old = await getQuestion(game, input.id);
     const { error } = await db().from("questions").update(q).eq("id", input.id as string);

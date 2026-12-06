@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { TIMER_CHOICES } from "@/lib/autopilot";
 import { AnimatePresence, motion } from "motion/react";
 import type { Strings } from "@/lib/strings";
 import { seedText, template } from "@/lib/templates";
@@ -16,6 +17,8 @@ interface Draft {
   text: string;
   options: string[];
   practice: boolean;
+  /** null = the quiz default, 0 = no timer. */
+  seconds: number | null;
 }
 
 const input =
@@ -36,12 +39,12 @@ export function QuestionsPanel({
   const [aiOpen, setAiOpen] = useState(false);
   const practice = snap.questions.find((q) => q.practice);
   const qs = snap.questions.filter((q) => !q.practice);
-  const edit = (q: AdminQuestion) => setDraft({ id: q.id, text: q.text, options: [...q.options], practice: q.practice });
+  const edit = (q: AdminQuestion) => setDraft({ id: q.id, text: q.text, options: [...q.options], practice: q.practice, seconds: q.seconds });
 
   async function save() {
     if (!draft) return;
     const ok = await actions.run("saveQuestion", {
-      question: { id: draft.id, text: draft.text, options: draft.options.filter((o) => o.trim()), practice: draft.practice },
+      question: { id: draft.id, text: draft.text, options: draft.options.filter((o) => o.trim()), practice: draft.practice, seconds: draft.seconds },
     });
     if (ok) setDraft(null);
   }
@@ -57,14 +60,14 @@ export function QuestionsPanel({
         aside={<span className="text-base text-mute">{s.qCount(snap.activeQuestionCount, qs.length)}</span>}
       >
         <div className="mb-4 grid gap-2 sm:grid-cols-2">
-          <Button className="w-full" onClick={() => setDraft({ text: "", options: ["", ""], practice: false })}>
+          <Button className="w-full" onClick={() => setDraft({ text: "", options: ["", ""], practice: false, seconds: null })}>
             {s.qAdd}
           </Button>
           {!practice && (
             <Button
               variant="secondary"
               className="w-full"
-              onClick={() => setDraft({ text: "", options: ["", "", "", ""], practice: true })}
+              onClick={() => setDraft({ text: "", options: ["", "", "", ""], practice: true, seconds: null })}
             >
               {s.qAddPractice}
             </Button>
@@ -73,14 +76,14 @@ export function QuestionsPanel({
 
         <AnimatePresence>
           {draft && !draft.id && (
-            <Editor key="new" draft={draft} setDraft={setDraft} s={s} onSave={save} busy={actions.busy === "saveQuestion"} />
+            <Editor key="new" draft={draft} setDraft={setDraft} s={s} onSave={save} busy={actions.busy === "saveQuestion"} quizSeconds={snap.settings.questionSeconds} />
           )}
         </AnimatePresence>
 
         {practice && (
           <div className="mb-4">
             {draft?.id === practice.id ? (
-              <Editor draft={draft} setDraft={setDraft} s={s} onSave={save} busy={actions.busy === "saveQuestion"} />
+              <Editor draft={draft} setDraft={setDraft} s={s} onSave={save} busy={actions.busy === "saveQuestion"} quizSeconds={snap.settings.questionSeconds} />
             ) : (
               <ul>
                 <QuestionRow q={practice} i={-1} last s={s} actions={actions} confirm={confirm} onEdit={() => edit(practice)} />
@@ -96,7 +99,7 @@ export function QuestionsPanel({
           {qs.map((q, i) =>
             draft?.id === q.id ? (
               <li key={q.id}>
-                <Editor draft={draft} setDraft={setDraft} s={s} onSave={save} busy={actions.busy === "saveQuestion"} />
+                <Editor draft={draft} setDraft={setDraft} s={s} onSave={save} busy={actions.busy === "saveQuestion"} quizSeconds={snap.settings.questionSeconds} />
               </li>
             ) : (
               <QuestionRow
@@ -214,6 +217,9 @@ function QuestionRow({
             ))}
           </div>
           {!q.active && <p className="mt-1 text-sm text-mute">{s.qInactive}</p>}
+          {q.seconds !== null && (
+            <p className="mt-1 text-sm font-bold text-gold-soft">⏱ {q.seconds === 0 ? s.stTimerOff : s.stSeconds(q.seconds)}</p>
+          )}
         </div>
         {q.photoUrl && <img src={q.photoUrl} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />}
       </div>
@@ -312,13 +318,16 @@ function Editor({
   s,
   onSave,
   busy,
+  quizSeconds,
 }: {
   draft: Draft;
   setDraft: (d: Draft | null) => void;
   s: Strings;
   onSave: () => void;
   busy: boolean;
+  quizSeconds: number;
 }) {
+  const timerLabel = (n: number) => (n === 0 ? s.stTimerOff : s.stSeconds(n));
   const setOption = (i: number, v: string) => setDraft({ ...draft, options: draft.options.map((o, k) => (k === i ? v : o)) });
   const valid = draft.text.trim() && draft.options.filter((o) => o.trim()).length >= 2;
   return (
@@ -373,6 +382,21 @@ function Editor({
           onChange={(e) => setDraft({ ...draft, practice: e.target.checked })}
         />
         {s.qPracticeCheckbox}
+      </label>
+      <label className="flex flex-col gap-1">
+        <span className="font-bold">{s.qTimer}</span>
+        <select
+          className={`${input} h-14`}
+          value={draft.seconds === null ? "" : String(draft.seconds)}
+          onChange={(e) => setDraft({ ...draft, seconds: e.target.value === "" ? null : Number(e.target.value) })}
+        >
+          <option value="">{s.qTimerDefault(timerLabel(quizSeconds))}</option>
+          {TIMER_CHOICES.map((n) => (
+            <option key={n} value={n}>
+              {timerLabel(n)}
+            </option>
+          ))}
+        </select>
       </label>
       <p className="text-sm text-mute">{s.qNoPhotoHint}</p>
       <div className="grid grid-cols-2 gap-2">

@@ -15,6 +15,7 @@ import { Avatar } from "../ui/Avatar";
 import { Spinner } from "../ui/Button";
 import { Portrait } from "../ui/Portrait";
 import { AnswerShape } from "../ui/AnswerShape";
+import { QuestionTimer } from "../ui/QuestionTimer";
 import { CorrectBadge, SadFace } from "./Feedback";
 
 interface Props {
@@ -166,6 +167,11 @@ function RoundView({ snap, s, token, refresh, msInState }: Props) {
     <div className="px-4 pt-4">
       <p className="chip !bg-gold/15 text-sm !text-gold-soft">{roundLabel(s, round.index, snap.game)}</p>
       <h1 className="mt-3 font-display text-[1.7rem] font-bold leading-snug">{round.text}</h1>
+      {state === "QUESTION_OPEN" && round.seconds > 0 && (
+        <div className="mt-3">
+          <QuestionTimer seconds={round.seconds} msInState={msInState} stamp={snap.game.stateChangedAt} variant="bar" label={s.timerLeft} />
+        </div>
+      )}
     </div>
   );
 

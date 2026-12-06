@@ -1,4 +1,5 @@
 import "server-only";
+import { dueAction, effectiveSeconds } from "@/lib/autopilot";
 import { planTransition, type MachineContext } from "@/lib/state-machine";
 import type { ControlAction } from "@/lib/types";
 import { ApiError } from "./http";
@@ -109,4 +110,69 @@ export async function birthdayLock(gameId: string, roundId: string, choices: num
   });
   if (error) throw error;
   rpcStatus(data);
+}
+
+/**
+ * Autopilot: applies whatever step is due by itself right now (timer ran
+ * out, everyone answered, or a pause on the reveal / results / leaderboard
+ * is over), then checks again, so "everyone answered" can run straight
+ * through close → reveal. Safe to call any time from anywhere: it only acts
+ * when the rules in lib/autopilot.ts say a step is due, and the version check
+ * means two callers can never take the same step twice.
+ */
+export async function runAutopilot(gameId: string): Promise<boolean> {
+  let changed = false;
+  for (let step = 0; step < 4; step++) {
+    const { data: g, error } = await db().from("games").select("*").eq("id", gameId).single();
+    if (error) throw error;
+    const game = g as GameRow;
+    if (game.state === "LOBBY" || game.state === "FINISHED") break;
+
+    const [roundsRes, playersRes] = await Promise.all([
+      db().from("rounds").select("*").eq("game_id", game.id).order("round_index"),
+      db().from("players").select("id").eq("game_id", game.id).is("kicked_at", null),
+    ]);
+    if (roundsRes.error) throw roundsRes.error;
+    if (playersRes.error) throw playersRes.error;
+    const rounds = roundsRes.data as RoundRow[];
+    const round = rounds.find((r) => r.round_index === game.current_index);
+    const seconds = round ? effectiveSeconds(round.seconds, game.question_seconds) : 0;
+    // Nothing is on autopilot or a clock here: don't bother counting answers.
+    if (!game.auto_advance && seconds === 0) break;
+
+    let answered = 0;
+    const active = new Set((playersRes.data ?? []).map((p) => p.id as string));
+    if (round && game.state === "QUESTION_OPEN") {
+      const { data: ans, error: e } = await db().from("answers").select("player_id").eq("round_id", round.id);
+      if (e) throw e;
+      answered = (ans ?? []).filter((a) => active.has(a.player_id as string)).length;
+    }
+
+    const action = dueAction({
+      state: game.state,
+      elapsedMs: Date.now() - new Date(game.state_changed_at).getTime(),
+      seconds,
+      autoAdvance: game.auto_advance,
+      answered,
+      eligible: active.size,
+    });
+    if (!action) break;
+
+    // The machine only needs the questions to plan "start", which autopilot never does.
+    const plan = planTransition(machineContext(game, rounds, []), action);
+    if (!plan.ok) break;
+    const { data: status, error: e } = await db().rpc("apply_transition", {
+      p_game_id: game.id,
+      p_expected_version: game.version,
+      p_state: plan.plan.state,
+      p_index: plan.plan.index,
+      p_round_index: plan.plan.roundIndex,
+      p_round_effect: plan.plan.roundEffect,
+    });
+    if (e) throw e;
+    if (status === "conflict") continue; // someone else moved it; look again
+    if (status !== "ok") break;
+    changed = true;
+  }
+  return changed;
 }

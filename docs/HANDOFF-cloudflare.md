@@ -10,7 +10,11 @@ On 2026-12-06 the Supabase project `cpeamndnvkiaxopccyto` was **paused** (status
 
 1. Restore it: Supabase MCP `restore_project`, or the user clicks "Restore" in the Supabase dashboard.
 2. Wait until `get_project` shows `ACTIVE_HEALTHY`.
-3. Apply the Hanukkah migration (below).
+3. Apply the two pending migrations, in this order:
+   - `supabase/migrations/20261206000000_hanukkah_template.sql`
+   - `supabase/migrations/20261206000100_question_timer.sql`, which adds the question timer and autopilot columns and updates `start_game`.
+
+   Use Supabase MCP `apply_migration`, with the file contents. **The deployed code (Vercel or Cloudflare) reads the new columns, so games won't load until the timer migration is applied.**
 
 Tell the user that free projects pause again after about 7 days without traffic. A paid plan, or a small scheduled ping, avoids that.
 

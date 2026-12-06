@@ -1,6 +1,7 @@
 "use client";
 import { use, useCallback, useEffect, useMemo, useState } from "react";
 import { useLiveGame } from "@/hooks/useLiveGame";
+import { useAutoTick } from "@/hooks/useAutoTick";
 import { useTheme } from "@/hooks/useTheme";
 import { api, gamePath } from "@/lib/api";
 import { clearSession, loadSession, type GuestSession } from "@/lib/session";
@@ -42,6 +43,10 @@ export function GuestApp({ params }: { params: Promise<{ code: string }> }) {
 
   const s = getStrings(data?.game);
   useTheme(data?.game.template, data?.game.locale);
+  // A backup for when the TV is off: guests check in a little after each
+  // countdown ends, spread out so they don't all call at once.
+  const [tickDelay] = useState(() => 2500 + Math.floor(Math.random() * 2500));
+  useAutoTick(data?.game, data?.round?.seconds ?? 0, msInState, tickDelay);
 
   // Kicked or removed: forget this phone's player and go back to the join screen.
   const status = data?.status;

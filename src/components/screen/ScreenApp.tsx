@@ -2,11 +2,14 @@
 import { use, useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useLiveGame } from "@/hooks/useLiveGame";
+import { useAutoTick } from "@/hooks/useAutoTick";
 import { useTheme } from "@/hooks/useTheme";
+import { dueAtMs } from "@/lib/autopilot";
 import { api, gamePath } from "@/lib/api";
 import { audioReady, play, unlockAudio, type SoundName } from "@/lib/sound";
 import { getStrings } from "@/lib/strings";
 import type { ScreenSnapshot, TemplateId } from "@/lib/types";
+import { AutoNextBar } from "../ui/QuestionTimer";
 import { CenterMessage, ConnectionPill, Loading } from "../ui/Status";
 import type { Reaction } from "@/lib/reactions";
 import { Ambient } from "../theme/Ambient";
@@ -33,6 +36,8 @@ export function ScreenApp({ params, baseUrl }: { params: Promise<{ code: string 
   const { data, error, connection, msInState } = useLiveGame({ load, ignoreKinds: ["content"], presence: PRESENCE, onReaction });
   const s = getStrings(data?.game);
   useTheme(data?.game.template, data?.game.locale);
+  // The TV keeps the game on schedule: when a countdown ends, it asks the server to move on.
+  useAutoTick(data?.game, data?.round?.seconds ?? 0, msInState);
 
   // Sounds: only when the host enabled them and after a tap on the TV.
   const [audioOn, setAudioOn] = useState(false);
@@ -82,7 +87,7 @@ export function ScreenApp({ params, baseUrl }: { params: Promise<{ code: string 
     case "QUESTION_OPEN":
     case "QUESTION_CLOSED":
     case "WAITING_FOR_BIRTHDAY":
-      stage = <QuestionStage snap={data} s={s} />;
+      stage = <QuestionStage snap={data} s={s} msInState={msInState} sound={sound} />;
       break;
     case "REVEAL":
       stage = <RevealStage snap={data} s={s} msInState={msInState} sound={sound} />;
@@ -115,6 +120,17 @@ export function ScreenApp({ params, baseUrl }: { params: Promise<{ code: string 
       </AnimatePresence>
 
       <Reactions list={floating} />
+
+      {/* Autopilot: a thin bar fills until the game moves on by itself. */}
+      {game.autoAdvance && (game.state === "INTRO" || game.state === "RESULTS" || game.state === "LEADERBOARD") && (
+        <AutoNextBar
+          key={game.stateChangedAt}
+          dueMs={dueAtMs({ state: game.state, seconds: 0, autoAdvance: true }) ?? 1}
+          msInState={msInState}
+          stamp={game.stateChangedAt}
+          label={s.autoNext}
+        />
+      )}
 
       {soundsEnabled && !audioOn && (
         <button

@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { TIMER_CHOICES } from "@/lib/autopilot";
 import type { Strings } from "@/lib/strings";
 import type { AdminSettings, AdminSnapshot, Gender, Locale } from "@/lib/types";
 import { Button } from "../ui/Button";
@@ -18,6 +19,7 @@ export function SettingsPanel({ snap, s, actions }: { snap: AdminSnapshot; s: St
 
   return (
     <div className="flex flex-col gap-4">
+      <TimerSettings snap={snap} s={s} actions={actions} />
       <Section title={s.stPhoto}>
         <div className="flex items-center gap-4">
           <Portrait url={snap.game.birthdayPhotoUrl} name={snap.game.birthdayName} size={96} />
@@ -38,7 +40,11 @@ export function SettingsPanel({ snap, s, actions }: { snap: AdminSnapshot; s: St
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault();
-            void actions.run("settings", { settings: form }, s.saved);
+            // The timer and autopilot save on their own (above); don't overwrite them.
+            const rest: Partial<AdminSettings> = { ...form };
+            delete rest.questionSeconds;
+            delete rest.autoAdvance;
+            void actions.run("settings", { settings: rest }, s.saved);
           }}
         >
           <fieldset className="flex flex-col gap-2">
@@ -173,5 +179,39 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
         <span className={`absolute top-1 h-6 w-6 rounded-full bg-cream transition-all ${on ? "left-1" : "left-7"}`} />
       </span>
     </button>
+  );
+}
+
+/** Time per question and autopilot. Each choice saves right away. */
+export function TimerSettings({ snap, s, actions }: { snap: AdminSnapshot; s: Strings; actions: AdminActions }) {
+  const { questionSeconds, autoAdvance } = snap.settings;
+  const save = (settings: Partial<AdminSettings>) => void actions.run("settings", { settings }, s.saved);
+  return (
+    <Section title={s.stTimerTitle}>
+      <div className="flex flex-col gap-4">
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-lg font-bold">{s.stTimer}</legend>
+          <div className="grid grid-cols-4 gap-2">
+            {TIMER_CHOICES.map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={questionSeconds === n}
+                onClick={() => save({ questionSeconds: n })}
+                className={`min-h-[52px] rounded-2xl border-2 px-1 text-base font-bold tabular-nums sm:text-lg ${
+                  questionSeconds === n ? "border-gold bg-gold/15" : "border-ink-600 bg-ink-850"
+                }`}
+              >
+                {n === 0 ? s.stTimerOff : s.stSeconds(n)}
+              </button>
+            ))}
+          </div>
+          <p className="text-base text-mute">{s.stTimerHint}</p>
+        </fieldset>
+        <Toggle label={s.stAuto} on={autoAdvance} onChange={(v) => save({ autoAdvance: v })} />
+        <p className="-mt-2 text-base text-mute">{s.stAutoHint}</p>
+        {autoAdvance && questionSeconds === 0 && <p className="rounded-2xl bg-ink-800 p-3 text-base">{s.stAutoNoTimer}</p>}
+      </div>
+    </Section>
   );
 }

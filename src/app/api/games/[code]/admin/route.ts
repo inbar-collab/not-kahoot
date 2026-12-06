@@ -1,4 +1,4 @@
-import { connection } from "next/server";
+import { after, connection } from "next/server";
 import { CONTROL_ACTIONS, type ControlAction } from "@/lib/types";
 import {
   addQuestions,
@@ -11,7 +11,7 @@ import {
   setQuestionPhoto,
   updateSettings,
 } from "@/server/content";
-import { deleteCurrentAnswers, runControl } from "@/server/control";
+import { deleteCurrentAnswers, runAutopilot, runControl } from "@/server/control";
 import { ApiError, bearer, handle, ok, readJson } from "@/server/http";
 import { assertAdmin, loadBundle, loadGame } from "@/server/load";
 import { kickPlayer, removeAllPlayers } from "@/server/players";
@@ -41,6 +41,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
 
     if ((CONTROL_ACTIONS as readonly string[]).includes(action)) {
       await runControl(game.id, action as ControlAction);
+      autopilotAfter(game.id);
       return ok({ ok: true });
     }
 
@@ -57,6 +58,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
         break;
       case "settings":
         await updateSettings(game, (body.settings ?? {}) as Record<string, unknown>);
+        autopilotAfter(game.id); // e.g. autopilot was just switched on
         break;
       case "saveQuestion":
         return ok({ id: await saveQuestion(game, (body.question ?? {}) as Record<string, unknown>) });
@@ -86,9 +88,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
         break;
       case "testAnswer":
         await fakePlayersAnswer(game);
+        autopilotAfter(game.id);
         break;
       case "testBirthday":
         await randomBirthdayAnswer(game);
+        autopilotAfter(game.id);
         break;
       case "testRemovePlayers":
         await removeFakePlayers(game);
@@ -98,4 +102,9 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     }
     return ok({ ok: true });
   });
+}
+
+/** After the response: let the autopilot take any step that is now due. */
+function autopilotAfter(gameId: string) {
+  after(() => runAutopilot(gameId).catch((err) => console.error("[autopilot]", err)));
 }

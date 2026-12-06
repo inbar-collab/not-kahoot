@@ -3,6 +3,7 @@ import { Ambient } from "../theme/Ambient";
 import { use, useCallback, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useLiveGame } from "@/hooks/useLiveGame";
+import { useAutoTick } from "@/hooks/useAutoTick";
 import { useTheme } from "@/hooks/useTheme";
 import { api, ClientApiError, gamePath } from "@/lib/api";
 import { getStrings, roundLabel, type Strings } from "@/lib/strings";
@@ -28,13 +29,14 @@ export function BirthdayApp({
 
   const load = useCallback(() => api.get<BirthdaySnapshot>(gamePath(code, "birthday"), { bearer: token }), [code, token]);
   // She never needs to react to guests' answers or joins.
-  const { data, error, connection, refresh } = useLiveGame({
+  const { data, error, connection, refresh, msInState } = useLiveGame({
     load,
     ignoreKinds: ["answer", "player", "content"],
     presence: PRESENCE,
   });
   const s = getStrings(data?.game);
   useTheme(data?.game.template, data?.game.locale);
+  useAutoTick(data?.game, data?.round?.seconds ?? 0, msInState, 1500);
 
   if (error?.code === "game_not_found") return <CenterMessage icon="🔍" title={s.invalidCodeTitle} body={s.invalidCodeBody} />;
   if (error?.code === "unauthorized") return <CenterMessage icon="🔒" title={s.invalidTokenTitle} body={s.invalidTokenBody} />;

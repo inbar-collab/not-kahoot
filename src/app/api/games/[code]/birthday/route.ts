@@ -1,5 +1,5 @@
-import { connection } from "next/server";
-import { birthdayLock } from "@/server/control";
+import { after, connection } from "next/server";
+import { birthdayLock, runAutopilot } from "@/server/control";
 import { ApiError, bearer, handle, ok, readJson } from "@/server/http";
 import { assertBirthday, loadBundle, loadGame } from "@/server/load";
 import { birthdaySnapshot } from "@/server/snapshots";
@@ -31,6 +31,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
       throw new ApiError("bad_request");
     }
     await birthdayLock(game.id, body.roundId, body.choices);
+    // On autopilot, the reveal can follow as soon as she has answered.
+    autopilotAfter(game.id);
     return ok({ ok: true });
   });
+}
+
+/** After the response: let the autopilot take any step that is now due. */
+function autopilotAfter(gameId: string) {
+  after(() => runAutopilot(gameId).catch((err) => console.error("[autopilot]", err)));
 }

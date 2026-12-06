@@ -20,6 +20,10 @@ export interface GameRow {
   leaderboard_every: number;
   sounds_enabled: boolean;
   allow_late_join: boolean;
+  /** Default time limit per question (0 = no timer). */
+  question_seconds: number;
+  /** Autopilot: the game moves on by itself. */
+  auto_advance: boolean;
   state: GameState;
   current_index: number;
   state_changed_at: string;
@@ -35,6 +39,8 @@ export interface QuestionRow {
   photo_path: string | null;
   active: boolean;
   is_practice: boolean;
+  /** Own time limit (null = the quiz default, 0 = no timer). */
+  seconds: number | null;
   created_at: string;
 }
 
@@ -72,6 +78,8 @@ export interface RoundRow {
   closed_at: string | null;
   revealed_at: string | null;
   is_practice: boolean;
+  /** Copied from the question at start (null = the quiz default). */
+  seconds: number | null;
 }
 
 export interface AnswerRow {

@@ -23,6 +23,7 @@ export interface RoundSeed {
   options: string[];
   photo_path: string | null;
   is_practice: boolean;
+  seconds: number | null;
 }
 
 /**
@@ -52,5 +53,6 @@ export function buildRounds(
     options: q.options,
     photo_path: q.photo_path ?? draw(),
     is_practice: q.is_practice,
+    seconds: q.seconds ?? null,
   }));
 }

@@ -3,7 +3,9 @@ import { motion } from "motion/react";
 import { useAutoFit } from "@/hooks/useAutoFit";
 import { roundLabel, type Strings } from "@/lib/strings";
 import type { ScreenSnapshot } from "@/lib/types";
+import type { SoundName } from "@/lib/sound";
 import { AnswerShape } from "../ui/AnswerShape";
+import { QuestionTimer } from "../ui/QuestionTimer";
 import { Portrait } from "../ui/Portrait";
 
 /**
@@ -11,7 +13,17 @@ import { Portrait } from "../ui/Portrait";
  * portrait) in the middle, the four colored answer tiles at the bottom, and a
  * ring counting how many have answered. Never the distribution.
  */
-export function QuestionStage({ snap, s }: { snap: ScreenSnapshot; s: Strings }) {
+export function QuestionStage({
+  snap,
+  s,
+  msInState,
+  sound,
+}: {
+  snap: ScreenSnapshot;
+  s: Strings;
+  msInState: () => number;
+  sound: (n: SoundName) => void;
+}) {
   const { game } = snap;
   const round = snap.round!;
   const open = game.state === "QUESTION_OPEN";
@@ -23,7 +35,19 @@ export function QuestionStage({ snap, s }: { snap: ScreenSnapshot; s: Strings })
   return (
     <div className="flex h-full flex-col gap-[2.4vh] px-[3vw] pb-[3vh] pt-[3vh]">
       <QuestionHeader snap={snap} s={s}>
-        <AnsweredRing n={round.answeredCount} total={round.eligibleCount} label={s.answeredOf(round.answeredCount, round.eligibleCount)} />
+        <div className="flex items-center gap-[1.6vw]">
+          {open && round.seconds > 0 && (
+            <QuestionTimer
+              seconds={round.seconds}
+              msInState={msInState}
+              stamp={game.stateChangedAt}
+              variant="ring"
+              label={s.timerLeft}
+              onTick={() => sound("tick")}
+            />
+          )}
+          <AnsweredRing n={round.answeredCount} total={round.eligibleCount} label={s.answeredOf(round.answeredCount, round.eligibleCount)} />
+        </div>
       </QuestionHeader>
 
       {/* The question card. Text shrinks to fit; the box (not the text) animates. */}
