@@ -16,6 +16,7 @@ import { Spinner } from "../ui/Button";
 import { Portrait } from "../ui/Portrait";
 import { AnswerShape } from "../ui/AnswerShape";
 import { QuestionTimer } from "../ui/QuestionTimer";
+import { ChoiceCard, ChoiceGrid, SoftCircle, SoftHeadline, SoftPill, SoftTopBar } from "../ui/SoftQuiz";
 import { CorrectBadge, SadFace } from "./Feedback";
 
 interface Props {
@@ -77,14 +78,23 @@ export function GuestPlay({ snap, s, token, refresh, msInState, react }: Props &
   return (
     <main className="stage-bg relative isolate flex min-h-dvh flex-col">
       <Ambient id={snap.game.template} level="phone" />
-      <header className="card mx-3 mt-3 flex items-center gap-3 rounded-2xl px-3 py-2.5">
-        <Avatar player={me.player} size={40} />
-        <span className="min-w-0 flex-1 truncate text-lg font-bold"><bdi>{me.player.name}</bdi></span>
-        <span className="rounded-full bg-gold px-4 py-1 text-lg font-black text-ink-950" aria-live="polite">
-          {me.score}
-        </span>
-        <Portrait url={game.birthdayPhotoUrl} name={game.birthdayName} size={40} />
-      </header>
+      {(state === "QUESTION_OPEN" || state === "QUESTION_CLOSED" || state === "WAITING_FOR_BIRTHDAY") && <div className="soft-veil" aria-hidden />}
+      <SoftTopBar
+        start={
+          <span className="flex items-center gap-2">
+            <Avatar player={me.player} size={44} className="soft-card !border-0" />
+            {game.totalRounds === 0 && <bdi className="max-w-[40vw] truncate text-lg font-bold">{me.player.name}</bdi>}
+          </span>
+        }
+        end={
+          <SoftCircle className="min-w-14 px-3 text-lg text-gold">
+            <span aria-live="polite">{me.score}</span>
+          </SoftCircle>
+        }
+        done={Math.max(0, game.currentIndex)}
+        total={state === "LOBBY" ? 0 : game.totalRounds}
+        label={roundLabel(s, Math.max(0, game.currentIndex), game)}
+      />
       <AnimatePresence mode="wait">
         <motion.div
           key={key}
@@ -163,12 +173,14 @@ function RoundView({ snap, s, token, refresh, msInState }: Props) {
     void refresh();
   }
 
+  const asking = state === "QUESTION_OPEN" && chosen === null;
   const header = (
-    <div className="px-4 pt-4">
-      <p className="chip !bg-gold/15 text-sm !text-gold-soft">{roundLabel(s, round.index, snap.game)}</p>
-      <h1 className="mt-3 font-display text-[1.7rem] font-bold leading-snug">{round.text}</h1>
+    <div className="flex flex-col items-center px-5 pt-3 text-center">
+      <SoftPill>{roundLabel(s, round.index, snap.game)}</SoftPill>
+      <SoftHeadline text={round.text} highlight={snap.game.birthdayName} className={`mt-3 ${asking ? "" : "!text-[1.5rem]"}`} />
+      {asking && <p className="mt-2 text-base text-mute">{s.guestPickPrompt}</p>}
       {state === "QUESTION_OPEN" && round.seconds > 0 && (
-        <div className="mt-3">
+        <div className="mt-4 w-full max-w-xs">
           <QuestionTimer seconds={round.seconds} msInState={msInState} stamp={snap.game.stateChangedAt} variant="bar" label={s.timerLeft} />
         </div>
       )}
@@ -188,23 +200,19 @@ function RoundView({ snap, s, token, refresh, msInState }: Props) {
     return (
       <>
         {header}
-        <p className="px-4 pt-2 text-lg text-mute">{s.guestPickPrompt}</p>
-        <div className="flex flex-1 flex-col gap-3 p-4 pb-6">
-          {round.options.map((opt, i) => (
-            <motion.button
-              key={i}
-              type="button"
-              onClick={() => void answer(i)}
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.06, type: "spring", stiffness: 300, damping: 22 }}
-              whileTap={{ scale: 0.97, y: 4 }}
-              className={`tile tile-${i} flex min-h-[84px] flex-1 items-center gap-4 rounded-[1.4rem] px-5 py-3 text-start text-[1.45rem] font-bold leading-tight`}
-            >
-              <AnswerShape index={i} className="h-10 w-10 shrink-0 drop-shadow" />
-              <span className="[overflow-wrap:anywhere]">{opt}</span>
-            </motion.button>
-          ))}
+        <div className="flex flex-1 flex-col gap-3 px-4 pb-6 pt-5">
+          <ChoiceGrid>
+            {round.options.map((opt, i) => (
+              <ChoiceCard
+                key={i}
+                index={i}
+                label={opt}
+                onClick={() => void answer(i)}
+                delay={0.05 + i * 0.06}
+                wide={round.options.length % 2 === 1 && i === round.options.length - 1}
+              />
+            ))}
+          </ChoiceGrid>
           {error && (
             <p role="alert" className="rounded-2xl bg-ink-800 p-4 text-lg">
               ⚠️ {error}
@@ -222,22 +230,15 @@ function RoundView({ snap, s, token, refresh, msInState }: Props) {
       <div className="flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center">
         {chosen !== null ? (
           <>
-            <motion.div
-              initial={{ scale: 0.5, rotate: -12, opacity: 0 }}
-              animate={{ scale: 1, rotate: 0, opacity: 1 }}
-              transition={{ type: "spring", stiffness: 300, damping: 14 }}
-              className={`tile tile-${chosen} flex h-32 w-32 items-center justify-center rounded-[2rem]`}
-              aria-hidden
-            >
-              <AnswerShape index={chosen} className="h-16 w-16" />
-            </motion.div>
+            <div className="w-[62%] max-w-[240px]" aria-hidden>
+              <ChoiceCard index={chosen} label={round.options[chosen]} selected />
+            </div>
             <p className="font-display text-4xl font-black" role="status">
               {s.guestRegistered}
             </p>
-            <div className="card rounded-3xl px-6 py-4 text-xl">
-              <span className="text-mute">{s.guestYourAnswer} </span>
-              <strong>{round.options[chosen]}</strong>
-            </div>
+            <SoftPill>
+              {s.guestYourAnswer} {round.options[chosen]}
+            </SoftPill>
             <motion.div className="flex gap-2" aria-hidden>
               {[0, 1, 2].map((k) => (
                 <motion.span

@@ -108,7 +108,7 @@ const shot = (page, name, fullPage = false) => (OUT ? page.screenshot({ path: OU
 
   await g1.getByRole('button', { name: /קפה שחור/ }).click();
   await g1.getByText('נרשם!').waitFor();
-  await g2.locator('main button.tile').nth(1).click();
+  await g2.locator('main button[data-choice]').nth(1).click();
   await g2.getByText('נרשם!').waitFor();
   await screen.getByLabel('2 מתוך 2 ענו').waitFor();
   await screen.waitForTimeout(600);

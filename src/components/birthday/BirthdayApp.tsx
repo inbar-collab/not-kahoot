@@ -8,7 +8,7 @@ import { useTheme } from "@/hooks/useTheme";
 import { api, ClientApiError, gamePath } from "@/lib/api";
 import { getStrings, roundLabel, type Strings } from "@/lib/strings";
 import type { BirthdaySnapshot } from "@/lib/types";
-import { AnswerShape } from "../ui/AnswerShape";
+import { ChoiceCard, ChoiceGrid, SoftHeadline, SoftPill } from "../ui/SoftQuiz";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { Portrait } from "../ui/Portrait";
@@ -113,6 +113,7 @@ export function BirthdayApp({
   return (
     <main className="stage-bg relative isolate flex min-h-dvh flex-col">
       <Ambient id={game.template} level="phone" />
+      {canAnswer && <div className="soft-veil" aria-hidden />}
       <ConnectionPill state={connection} label={s.reconnecting} />
       <AnimatePresence mode="wait">
         <motion.div
@@ -198,46 +199,35 @@ function AnswerFlow({
   }
 
   return (
-    <div className="flex flex-1 flex-col p-5">
-      <div className="flex items-center gap-3">
-        <Portrait url={snap.game.birthdayPhotoUrl} name={snap.game.birthdayName} size={48} />
-        <p className="chip !bg-gold/15 text-sm !text-gold-soft">{roundLabel(s, round.index, snap.game)}</p>
+    <div className="flex flex-1 flex-col px-4 pb-5 pt-4">
+      <div className="flex flex-col items-center text-center">
+        <Portrait url={snap.game.birthdayPhotoUrl} name={snap.game.birthdayName} size={56} />
+        <span className="mt-3">
+          <SoftPill>{roundLabel(s, round.index, snap.game)}</SoftPill>
+        </span>
+        {snap.game.state === "WAITING_FOR_BIRTHDAY" && (
+          <p className="mt-3 rounded-full bg-gold/10 px-4 py-1.5 text-base font-bold text-gold-soft">{s.bdEveryoneWaiting}</p>
+        )}
+        <SoftHeadline text={round.text} className="mt-3" />
+        <p className="mt-2 text-base text-mute">{s.bdPick}</p>
       </div>
-      {snap.game.state === "WAITING_FOR_BIRTHDAY" && (
-        <p className="mt-3 rounded-2xl bg-gold/10 px-4 py-2 text-lg text-gold-soft">{s.bdEveryoneWaiting}</p>
-      )}
-      <h1 className="mt-4 font-display text-[1.7rem] font-bold leading-snug">{round.text}</h1>
-      <p className="mt-2 text-xl text-mute">{s.bdPick}</p>
-      <div className="mt-5 flex flex-1 flex-col gap-3">
-        {round.options.map((opt, i) => {
-          const on = selected.includes(i);
-          return (
-            <motion.button
+      <div className="mt-5 flex-1">
+        <ChoiceGrid>
+          {round.options.map((opt, i) => (
+            <ChoiceCard
               key={i}
-              type="button"
-              role="checkbox"
-              aria-checked={on}
+              index={i}
+              label={opt}
+              checkbox
+              selected={selected.includes(i)}
               onClick={() => toggle(i)}
-              whileTap={{ scale: 0.97 }}
-              className={`tile tile-${i} relative flex min-h-[80px] items-center gap-4 rounded-[1.4rem] px-5 py-3 text-start text-[1.4rem] font-bold leading-tight transition ${
-                on ? "outline-[5px] outline-offset-[3px] outline-cream [outline-style:solid]" : "saturate-[.75]"
-              }`}
-            >
-              <AnswerShape index={i} className="h-9 w-9 shrink-0" />
-              <span className="flex-1 [overflow-wrap:anywhere]">{opt}</span>
-              <span
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-[3px] border-white text-xl font-black ${
-                  on ? "bg-white text-[#1a1a1a]" : ""
-                }`}
-                aria-hidden
-              >
-                {on ? "✓" : ""}
-              </span>
-            </motion.button>
-          );
-        })}
+              delay={0.05 + i * 0.06}
+              wide={round.options.length % 2 === 1 && i === round.options.length - 1}
+            />
+          ))}
+        </ChoiceGrid>
       </div>
-      <Button size="xl" className="mt-5" disabled={selected.length === 0} onClick={() => setConfirming(true)}>
+      <Button size="xl" className="mt-5 !rounded-full" disabled={selected.length === 0} onClick={() => setConfirming(true)}>
         {s.bdContinue}
       </Button>
     </div>
