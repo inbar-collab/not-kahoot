@@ -1,5 +1,5 @@
 // Row shapes as stored in Postgres (see supabase/migrations).
-import type { GameState, Gender, Locale, TemplateId } from "@/lib/types";
+import type { AnswerMode, GameState, Gender, Locale, TemplateId } from "@/lib/types";
 
 export interface GameRow {
   id: string;
@@ -24,6 +24,8 @@ export interface GameRow {
   question_seconds: number;
   /** Autopilot: the game moves on by itself. */
   auto_advance: boolean;
+  /** Default for who decides the right answer. */
+  answer_mode: AnswerMode;
   state: GameState;
   current_index: number;
   state_changed_at: string;
@@ -41,6 +43,10 @@ export interface QuestionRow {
   is_practice: boolean;
   /** Own time limit (null = the quiz default, 0 = no timer). */
   seconds: number | null;
+  /** Own answer mode (null = the quiz default). */
+  answer_mode: AnswerMode | null;
+  /** The right answer(s) when set in advance. */
+  correct: number[] | null;
   created_at: string;
 }
 
@@ -80,6 +86,8 @@ export interface RoundRow {
   is_practice: boolean;
   /** Copied from the question at start (null = the quiz default). */
   seconds: number | null;
+  /** Resolved when the game starts. */
+  answer_mode: AnswerMode;
 }
 
 export interface AnswerRow {

@@ -1,5 +1,6 @@
 import "server-only";
 import { randomInt } from "node:crypto";
+import type { AnswerMode } from "@/lib/types";
 import type { GameRow, LibraryPhotoRow, QuestionRow } from "./rows";
 
 /** Scored questions that a new game will ask (the practice question is extra). */
@@ -24,6 +25,23 @@ export interface RoundSeed {
   photo_path: string | null;
   is_practice: boolean;
   seconds: number | null;
+  answer_mode: AnswerMode;
+  /** The right answer(s), for preset rounds. */
+  correct: number[] | null;
+}
+
+/**
+ * The mode a question plays in: its own, or the quiz default. "Set in
+ * advance" without a valid marked answer falls back to the star answering.
+ */
+export function resolveMode(q: Pick<QuestionRow, "answer_mode" | "correct" | "options">, quizDefault: AnswerMode): AnswerMode {
+  const mode = q.answer_mode ?? quizDefault;
+  if (mode === "preset" && !validCorrect(q.correct, q.options.length)) return "star";
+  return mode;
+}
+
+export function validCorrect(correct: number[] | null | undefined, optionCount: number): correct is number[] {
+  return !!correct && correct.length > 0 && correct.every((c) => Number.isInteger(c) && c >= 0 && c < optionCount);
 }
 
 /**
@@ -34,7 +52,7 @@ export interface RoundSeed {
  * fresh shuffle. Done once at start so it stays stable across refreshes.
  */
 export function buildRounds(
-  game: Pick<GameRow, "num_questions">,
+  game: Pick<GameRow, "num_questions" | "answer_mode">,
   questions: QuestionRow[],
   library: LibraryPhotoRow[],
 ): RoundSeed[] {
@@ -54,5 +72,9 @@ export function buildRounds(
     photo_path: q.photo_path ?? draw(),
     is_practice: q.is_practice,
     seconds: q.seconds ?? null,
+    ...(() => {
+      const mode = resolveMode(q, game.answer_mode ?? "star");
+      return { answer_mode: mode, correct: mode === "preset" ? q.correct : null };
+    })(),
   }));
 }

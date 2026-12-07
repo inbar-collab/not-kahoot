@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { TIMER_CHOICES } from "@/lib/autopilot";
 import type { Strings } from "@/lib/strings";
-import type { AdminSettings, AdminSnapshot, Gender, Locale } from "@/lib/types";
+import { ANSWER_MODES, type AdminSettings, type AdminSnapshot, type Gender, type Locale } from "@/lib/types";
 import { Button } from "../ui/Button";
 import { PhotoPicker } from "../ui/PhotoPicker";
 import { Portrait } from "../ui/Portrait";
@@ -20,6 +20,7 @@ export function SettingsPanel({ snap, s, actions }: { snap: AdminSnapshot; s: St
   return (
     <div className="flex flex-col gap-4">
       <TimerSettings snap={snap} s={s} actions={actions} />
+      <AnswerModeSettings snap={snap} s={s} actions={actions} />
       <Section title={s.stPhoto}>
         <div className="flex items-center gap-4">
           <Portrait url={snap.game.birthdayPhotoUrl} name={snap.game.birthdayName} size={96} />
@@ -44,6 +45,7 @@ export function SettingsPanel({ snap, s, actions }: { snap: AdminSnapshot; s: St
             const rest: Partial<AdminSettings> = { ...form };
             delete rest.questionSeconds;
             delete rest.autoAdvance;
+            delete rest.answerMode;
             void actions.run("settings", { settings: rest }, s.saved);
           }}
         >
@@ -211,6 +213,32 @@ export function TimerSettings({ snap, s, actions }: { snap: AdminSnapshot; s: St
         <Toggle label={s.stAuto} on={autoAdvance} onChange={(v) => save({ autoAdvance: v })} />
         <p className="-mt-2 text-base text-mute">{s.stAutoHint}</p>
         {autoAdvance && questionSeconds === 0 && <p className="rounded-2xl bg-ink-800 p-3 text-base">{s.stAutoNoTimer}</p>}
+      </div>
+    </Section>
+  );
+}
+
+/** Who decides the right answer, for the whole game (a question can override it). Saves right away. */
+export function AnswerModeSettings({ snap, s, actions }: { snap: AdminSnapshot; s: Strings; actions: AdminActions }) {
+  const current = snap.settings.answerMode;
+  return (
+    <Section title={s.stModeTitle}>
+      <div className="flex flex-col gap-2" role="radiogroup" aria-label={s.stModeTitle}>
+        {ANSWER_MODES.map((m) => (
+          <button
+            key={m}
+            type="button"
+            role="radio"
+            aria-checked={current === m}
+            onClick={() => void actions.run("settings", { settings: { answerMode: m } }, s.saved)}
+            className={`flex flex-col gap-1 rounded-2xl border-2 px-4 py-3 text-start ${
+              current === m ? "border-gold bg-gold/12" : "border-ink-600 bg-ink-850"
+            }`}
+          >
+            <span className="text-lg font-bold">{s.modeNames[m]}</span>
+            <span className="text-base leading-snug text-mute">{s.modeHints[m]}</span>
+          </button>
+        ))}
       </div>
     </Section>
   );

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { TIMER_CHOICES } from "@/lib/autopilot";
+import { ANSWER_MODES, type AnswerMode } from "@/lib/types";
 import { AnimatePresence, motion } from "motion/react";
 import type { Strings } from "@/lib/strings";
 import { seedText, template } from "@/lib/templates";
@@ -19,6 +20,10 @@ interface Draft {
   practice: boolean;
   /** null = the quiz default, 0 = no timer. */
   seconds: number | null;
+  /** null = the quiz default. */
+  answerMode: AnswerMode | null;
+  /** The right answer(s), for "set in advance". */
+  correct: number[];
 }
 
 const input =
@@ -39,12 +44,23 @@ export function QuestionsPanel({
   const [aiOpen, setAiOpen] = useState(false);
   const practice = snap.questions.find((q) => q.practice);
   const qs = snap.questions.filter((q) => !q.practice);
-  const edit = (q: AdminQuestion) => setDraft({ id: q.id, text: q.text, options: [...q.options], practice: q.practice, seconds: q.seconds });
+  const edit = (q: AdminQuestion) => setDraft({ id: q.id, text: q.text, options: [...q.options], practice: q.practice, seconds: q.seconds, answerMode: q.answerMode, correct: q.correct ?? [] });
 
   async function save() {
     if (!draft) return;
     const ok = await actions.run("saveQuestion", {
-      question: { id: draft.id, text: draft.text, options: draft.options.filter((o) => o.trim()), practice: draft.practice, seconds: draft.seconds },
+      question: {
+        id: draft.id,
+        text: draft.text,
+        // keep the marked answers pointing at the same options after empty ones are dropped
+        ...(() => {
+          const kept = draft.options.map((o, i) => [o, i] as const).filter(([o]) => o.trim());
+          return { options: kept.map(([o]) => o), correct: kept.map(([, i], k) => (draft.correct.includes(i) ? k : -1)).filter((k) => k >= 0) };
+        })(),
+        practice: draft.practice,
+        seconds: draft.seconds,
+        answerMode: draft.answerMode,
+      },
     });
     if (ok) setDraft(null);
   }
@@ -60,14 +76,14 @@ export function QuestionsPanel({
         aside={<span className="text-base text-mute">{s.qCount(snap.activeQuestionCount, qs.length)}</span>}
       >
         <div className="mb-4 grid gap-2 sm:grid-cols-2">
-          <Button className="w-full" onClick={() => setDraft({ text: "", options: ["", ""], practice: false, seconds: null })}>
+          <Button className="w-full" onClick={() => setDraft({ text: "", options: ["", ""], practice: false, seconds: null, answerMode: null, correct: [] })}>
             {s.qAdd}
           </Button>
           {!practice && (
             <Button
               variant="secondary"
               className="w-full"
-              onClick={() => setDraft({ text: "", options: ["", "", "", ""], practice: true, seconds: null })}
+              onClick={() => setDraft({ text: "", options: ["", "", "", ""], practice: true, seconds: null, answerMode: null, correct: [] })}
             >
               {s.qAddPractice}
             </Button>
@@ -76,17 +92,17 @@ export function QuestionsPanel({
 
         <AnimatePresence>
           {draft && !draft.id && (
-            <Editor key="new" draft={draft} setDraft={setDraft} s={s} onSave={save} busy={actions.busy === "saveQuestion"} quizSeconds={snap.settings.questionSeconds} />
+            <Editor key="new" draft={draft} setDraft={setDraft} s={s} onSave={save} busy={actions.busy === "saveQuestion"} quizSeconds={snap.settings.questionSeconds} quizMode={snap.settings.answerMode} />
           )}
         </AnimatePresence>
 
         {practice && (
           <div className="mb-4">
             {draft?.id === practice.id ? (
-              <Editor draft={draft} setDraft={setDraft} s={s} onSave={save} busy={actions.busy === "saveQuestion"} quizSeconds={snap.settings.questionSeconds} />
+              <Editor draft={draft} setDraft={setDraft} s={s} onSave={save} busy={actions.busy === "saveQuestion"} quizSeconds={snap.settings.questionSeconds} quizMode={snap.settings.answerMode} />
             ) : (
               <ul>
-                <QuestionRow q={practice} i={-1} last s={s} actions={actions} confirm={confirm} onEdit={() => edit(practice)} />
+                <QuestionRow q={practice} i={-1} last quizMode={snap.settings.answerMode} s={s} actions={actions} confirm={confirm} onEdit={() => edit(practice)} />
               </ul>
             )}
             <p className="mt-2 text-sm text-mute">{s.qPracticeHint}</p>
@@ -99,11 +115,12 @@ export function QuestionsPanel({
           {qs.map((q, i) =>
             draft?.id === q.id ? (
               <li key={q.id}>
-                <Editor draft={draft} setDraft={setDraft} s={s} onSave={save} busy={actions.busy === "saveQuestion"} quizSeconds={snap.settings.questionSeconds} />
+                <Editor draft={draft} setDraft={setDraft} s={s} onSave={save} busy={actions.busy === "saveQuestion"} quizSeconds={snap.settings.questionSeconds} quizMode={snap.settings.answerMode} />
               </li>
             ) : (
               <QuestionRow
                 key={q.id}
+                quizMode={snap.settings.answerMode}
                 q={q}
                 i={i}
                 last={i === qs.length - 1}
@@ -185,6 +202,7 @@ function QuestionRow({
   q,
   i,
   last,
+  quizMode,
   s,
   actions,
   confirm,
@@ -193,6 +211,7 @@ function QuestionRow({
   q: AdminQuestion;
   i: number;
   last: boolean;
+  quizMode: AnswerMode;
   s: Strings;
   actions: AdminActions;
   confirm: Confirm;
@@ -212,11 +231,14 @@ function QuestionRow({
           <div className="mt-2 flex flex-wrap gap-1.5">
             {q.options.map((o, k) => (
               <span key={k} className={`tile tile-${k} rounded-lg px-2 py-0.5 text-sm font-bold !shadow-none`}>
+                {(q.answerMode ?? quizMode) === "preset" && q.correct?.includes(k) ? "✓ " : ""}
                 {o}
               </span>
             ))}
           </div>
           {!q.active && <p className="mt-1 text-sm text-mute">{s.qInactive}</p>}
+          {q.answerMode !== null && <p className="mt-1 text-sm font-bold text-gold-soft">{s.qModeChip[q.answerMode]}</p>}
+          {(q.answerMode ?? quizMode) === "preset" && !q.correct?.length && <p className="mt-1 text-sm text-mute">{s.qCorrectMissing}</p>}
           {q.seconds !== null && (
             <p className="mt-1 text-sm font-bold text-gold-soft">⏱ {q.seconds === 0 ? s.stTimerOff : s.stSeconds(q.seconds)}</p>
           )}
@@ -319,6 +341,7 @@ function Editor({
   onSave,
   busy,
   quizSeconds,
+  quizMode,
 }: {
   draft: Draft;
   setDraft: (d: Draft | null) => void;
@@ -326,8 +349,12 @@ function Editor({
   onSave: () => void;
   busy: boolean;
   quizSeconds: number;
+  quizMode: AnswerMode;
 }) {
   const timerLabel = (n: number) => (n === 0 ? s.stTimerOff : s.stSeconds(n));
+  const mode = draft.answerMode ?? quizMode;
+  const toggleCorrect = (i: number) =>
+    setDraft({ ...draft, correct: draft.correct.includes(i) ? draft.correct.filter((c) => c !== i) : [...draft.correct, i].sort() });
   const setOption = (i: number, v: string) => setDraft({ ...draft, options: draft.options.map((o, k) => (k === i ? v : o)) });
   const valid = draft.text.trim() && draft.options.filter((o) => o.trim()).length >= 2;
   return (
@@ -351,8 +378,38 @@ function Editor({
           autoFocus
         />
       </label>
+      <label className="flex flex-col gap-1">
+        <span className="font-bold">{s.qMode}</span>
+        <select
+          className={`${input} h-14`}
+          value={draft.answerMode ?? ""}
+          onChange={(e) => setDraft({ ...draft, answerMode: e.target.value === "" ? null : (e.target.value as AnswerMode) })}
+        >
+          <option value="">{s.qModeDefault(s.modeNames[quizMode])}</option>
+          {ANSWER_MODES.map((m) => (
+            <option key={m} value={m}>
+              {s.modeNames[m]}
+            </option>
+          ))}
+        </select>
+      </label>
+      {mode === "preset" && <p className="text-base font-bold text-gold-soft">{s.qCorrectPick}</p>}
       {draft.options.map((o, i) => (
         <div key={i} className="flex items-end gap-2">
+          {mode === "preset" && (
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={draft.correct.includes(i)}
+              aria-label={s.qOption(i + 1)}
+              onClick={() => toggleCorrect(i)}
+              className={`mb-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 text-xl font-black ${
+                draft.correct.includes(i) ? "border-transparent bg-[#16a34a] text-white" : "border-ink-600"
+              }`}
+            >
+              {draft.correct.includes(i) ? "✓" : ""}
+            </button>
+          )}
           <label className="flex flex-1 flex-col gap-1">
             <span className="font-bold">{s.qOption(i + 1)}</span>
             <input className={input} value={o} maxLength={80} onChange={(e) => setOption(i, e.target.value)} />
@@ -369,6 +426,9 @@ function Editor({
           )}
         </div>
       ))}
+      {mode === "preset" && draft.correct.filter((c) => c < draft.options.length && draft.options[c]?.trim()).length === 0 && (
+        <p className="rounded-2xl bg-ink-800 p-3 text-base">{s.qCorrectMissing}</p>
+      )}
       {draft.options.length < 4 && (
         <Button variant="secondary" size="md" onClick={() => setDraft({ ...draft, options: [...draft.options, ""] })}>
           {s.qAddOption}

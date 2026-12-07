@@ -67,6 +67,7 @@ function roundBase(r: RoundRow, g: GameBundle["game"]): RoundBase {
     photoUrl: publicPhotoUrl(r.photo_path),
     practice: r.is_practice,
     seconds: effectiveSeconds(r.seconds, g.question_seconds),
+    answerMode: r.answer_mode ?? "star",
   };
 }
 
@@ -183,8 +184,9 @@ export function birthdaySnapshot(b: GameBundle): BirthdaySnapshot {
     round: r
       ? {
           ...roundBase(r, b.game),
-          myChoices: r.birthday_choices,
-          locked: !!r.birthday_locked_at,
+          // A preset or crowd-decided answer is not "theirs": never send it to the star early.
+          myChoices: r.answer_mode === "star" ? r.birthday_choices : null,
+          locked: r.answer_mode === "star" && !!r.birthday_locked_at,
         }
       : null,
     winners,
@@ -216,6 +218,7 @@ export function adminSnapshot(b: AdminBundle): AdminSnapshot {
       allowLateJoin: g.allow_late_join,
       questionSeconds: g.question_seconds,
       autoAdvance: g.auto_advance,
+      answerMode: g.answer_mode ?? "star",
     },
     birthdayToken: g.birthday_token,
     players: b.players.map(publicPlayer),
@@ -251,6 +254,8 @@ export function adminSnapshot(b: AdminBundle): AdminSnapshot {
       active: q.active,
       practice: q.is_practice,
       seconds: q.seconds,
+      answerMode: q.answer_mode ?? null,
+      correct: q.correct ?? null,
     })),
     library: b.library.map((p) => ({ id: p.id, url: publicPhotoUrl(p.path)! })),
     activeQuestionCount: b.questions.filter((q) => q.active && !q.is_practice).length,

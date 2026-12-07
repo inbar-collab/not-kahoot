@@ -43,15 +43,30 @@ export function BirthdayApp({
   if (!data) return <Loading label={s.loading} />;
 
   const { game, round } = data;
+  // Only "the star answers" questions are theirs; the others are set in advance or decided by the crowd.
+  const theirs = round?.answerMode === "star";
   const canAnswer =
-    round && !round.locked && (game.state === "QUESTION_OPEN" || game.state === "WAITING_FOR_BIRTHDAY");
+    round && theirs && !round.locked && (game.state === "QUESTION_OPEN" || game.state === "WAITING_FOR_BIRTHDAY");
+  const notTheirs =
+    round && !theirs && (game.state === "QUESTION_OPEN" || game.state === "QUESTION_CLOSED" || game.state === "WAITING_FOR_BIRTHDAY");
 
   let body: React.ReactNode;
   let key: string = game.state;
   if (canAnswer) {
     key = `answer-${round.id}`;
     body = <AnswerFlow snap={data} s={s} token={token} refresh={refresh} />;
-  } else if (round?.locked && game.state !== "FINISHED") {
+  } else if (notTheirs && round.answerMode !== "star") {
+    key = `other-${round.id}`;
+    body = (
+      <Center>
+        <span className="text-7xl" aria-hidden>
+          {round.answerMode === "preset" ? "✅" : "👥"}
+        </span>
+        <p className="max-w-sm text-2xl font-bold leading-snug">{s.bdNotYours[round.answerMode]}</p>
+        <p className="max-w-sm text-lg text-mute">{round.text}</p>
+      </Center>
+    );
+  } else if (round?.locked && theirs && game.state !== "FINISHED") {
     key = `locked-${round.id}`;
     body = (
       <Center>

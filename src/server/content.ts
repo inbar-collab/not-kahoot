@@ -1,6 +1,6 @@
 import "server-only";
 // Settings, questions and the photo library (admin only).
-import { TEMPLATE_IDS, type Gender, type TemplateId } from "@/lib/types";
+import { ANSWER_MODES, TEMPLATE_IDS, type AnswerMode, type Gender, type TemplateId } from "@/lib/types";
 import { ApiError } from "./http";
 import { deleteImages } from "./images";
 import type { GameRow, QuestionRow } from "./rows";
@@ -50,6 +50,10 @@ export async function updateSettings(game: GameRow, input: Record<string, unknow
   if ("allowLateJoin" in input) patch.allow_late_join = !!input.allowLateJoin;
   if ("questionSeconds" in input) patch.question_seconds = intOrNull(input.questionSeconds, 0, 600) ?? 0;
   if ("autoAdvance" in input) patch.auto_advance = !!input.autoAdvance;
+  if ("answerMode" in input) {
+    if (!ANSWER_MODES.includes(input.answerMode as AnswerMode)) throw new ApiError("settings_invalid");
+    patch.answer_mode = input.answerMode;
+  }
   if (Object.keys(patch).length === 0) return;
   const { error } = await db().from("games").update(patch).eq("id", game.id);
   if (error) throw error;
@@ -83,7 +87,19 @@ async function getQuestion(game: GameRow, id: unknown): Promise<QuestionRow> {
 
 export async function saveQuestion(game: GameRow, input: Record<string, unknown>): Promise<string> {
   // "seconds": null = the quiz default, 0 = no timer, otherwise the limit.
-  const q = { ...cleanQuestion(input), ...("seconds" in input ? { seconds: intOrNull(input.seconds, 0, 600) } : {}) };
+  const base = cleanQuestion(input);
+  const q: Record<string, unknown> = { ...base, ...("seconds" in input ? { seconds: intOrNull(input.seconds, 0, 600) } : {}) };
+  // Who decides the right answer: null = the quiz default.
+  if ("answerMode" in input) {
+    if (input.answerMode !== null && !ANSWER_MODES.includes(input.answerMode as AnswerMode)) throw new ApiError("question_invalid");
+    q.answer_mode = input.answerMode;
+  }
+  // The right answer(s) for "set in advance": indexes into the options.
+  if ("correct" in input) {
+    const list = Array.isArray(input.correct) ? input.correct : [];
+    const clean = [...new Set(list.filter((c): c is number => Number.isInteger(c) && c >= 0 && c < base.options.length))].sort();
+    q.correct = clean.length ? clean : null;
+  }
   if (input.id) {
     const old = await getQuestion(game, input.id);
     const { error } = await db().from("questions").update(q).eq("id", input.id as string);

@@ -5,7 +5,7 @@
 // group)"). Each quiz has its own language and pronoun (admin → settings).
 
 import { template as templateDef } from "./templates";
-import type { ApiErrorCode, Gender, GameState, Locale, PublicGame, TemplateId } from "./types";
+import type { AnswerMode, ApiErrorCode, Gender, GameState, Locale, PublicGame, TemplateId } from "./types";
 
 export interface StringsContext {
   locale?: Locale;
@@ -474,6 +474,34 @@ function he(ctx: StringsContext) {
     stLeaderboardEvery: "להציג את המרוץ לצמרת כל X שאלות (0 = רק כשאני בוחר/ת)",
     stSounds: "צלילים במסך הטלוויזיה",
     stLateJoin: "לאפשר הצטרפות באמצע המשחק",
+    stModeTitle: "🎯 מי קובע את התשובה הנכונה?",
+    modeNames: {
+      star: g(`🎂 ${who} עונה בזמן אמת`, `🎂 ${who} עונה בזמן אמת`, `🎂 ${who} עונים בזמן אמת`),
+      preset: "✅ תשובה נכונה מראש",
+      popular: "👥 הרוב קובע",
+    } satisfies Record<AnswerMode, string>,
+    modeHints: {
+      star: g(`${who} עונה בטלפון במהלך המשחק, והאורחים מנחשים מה היא תבחר.`, `${who} עונה בטלפון במהלך המשחק, והאורחים מנחשים מה הוא יבחר.`, `${who} עונים בטלפון במהלך המשחק, והאורחים מנחשים מה הם יבחרו.`),
+      preset: "מסמנים את התשובה הנכונה כשכותבים את השאלה (בלשונית השאלות). לא צריך טלפון בשביל זה במהלך המשחק.",
+      popular: "התשובה שהכי הרבה אורחים בחרו היא הנכונה. מושלם לשאלות כמו ״מי הכי…״. בתיקו – כל התשובות המובילות נכונות.",
+    } satisfies Record<AnswerMode, string>,
+    qMode: "🎯 התשובה הנכונה נקבעת לפי",
+    qModeDefault: (label: string) => `כמו בהגדרות (${label})`,
+    qCorrectPick: "✅ סמנו את התשובה הנכונה (אפשר יותר מאחת)",
+    qCorrectMissing: g(`⚠️ עוד לא סומנה תשובה נכונה. בלי סימון, ${who} תענה בזמן אמת.`, `⚠️ עוד לא סומנה תשובה נכונה. בלי סימון, ${who} יענה בזמן אמת.`, `⚠️ עוד לא סומנה תשובה נכונה. בלי סימון, ${who} יענו בזמן אמת.`),
+    qModeChip: { star: g(`🎂 ${who} עונה`, `🎂 ${who} עונה`, `🎂 ${who} עונים`), preset: "✅ תשובה מראש", popular: "👥 הרוב קובע" } satisfies Record<AnswerMode, string>,
+    scrAnswerNowMode: { preset: "📱 מה התשובה הנכונה? ענו בטלפון", popular: "📱 מה רוב החבר׳ה יבחרו? ענו בטלפון" },
+    scrAnswerLabel: { preset: "התשובה הנכונה", popular: "רוב החבר׳ה בחרו" },
+    scrCorrectCount: {
+      preset: (n: number, total: number) => (total === 0 ? "אף אחד לא ענה הפעם" : n === total ? `כל ה-${total} צדקו! 🎉` : `${n} מתוך ${total} צדקו`),
+      popular: (n: number, total: number) => (total === 0 ? "אף אחד לא הצביע הפעם" : n === total ? `כל ה-${total} חשבו אותו דבר! 🎉` : `${n} מתוך ${total} הלכו עם הרוב`),
+    },
+    scrNoVotes: "אף אחד לא הצביע",
+    guestPickPromptMode: { preset: "מה התשובה הנכונה?", popular: "מה לדעתך רוב החבר׳ה יבחרו?" },
+    guestAnswerLabel: { preset: "התשובה הנכונה:", popular: "רוב החבר׳ה בחרו:" },
+    guestWaitReveal2: "רגע, עוד מעט מגלים…",
+    bdNotYours: { preset: "בשאלה הזו התשובה כבר ידועה – תהנו מהסיבוב! 🎉", popular: "בשאלה הזו הרוב קובע – תהנו מהסיבוב! 🎉" },
+    adminModeStatus: { preset: "✅ התשובה נקבעה מראש", popular: "👥 הרוב יקבע כשההצבעה תיסגר" },
     stTimerTitle: "⏱ טיימר וטייס אוטומטי",
     stTimer: "זמן לכל שאלה",
     stTimerOff: "בלי טיימר",
@@ -922,6 +950,34 @@ function en(ctx: StringsContext): Strings {
     stLeaderboardEvery: "Show the race to the top every X questions (0 = only when I choose)",
     stSounds: "Sound on the TV screen",
     stLateJoin: "Allow joining mid-game",
+    stModeTitle: "🎯 Who decides the right answer?",
+    modeNames: {
+      star: `🎂 ${who} ${g("answers", "answers", "answer")} live`,
+      preset: "✅ Set in advance",
+      popular: "👥 The crowd decides",
+    } satisfies Record<AnswerMode, string>,
+    modeHints: {
+      star: `${who} ${g("answers", "answers", "answer")} on the phone during the game, and the guests guess what ${g("she", "he", "they")}'ll pick.`,
+      preset: "You mark the right answer when writing the question (in the Questions tab). No phone needed for it during the game.",
+      popular: "The answer most guests pick is the right one. Great for \"who's most likely to…\" questions. In a tie, all the top answers count.",
+    } satisfies Record<AnswerMode, string>,
+    qMode: "🎯 The right answer comes from",
+    qModeDefault: (label: string) => `Quiz default (${label})`,
+    qCorrectPick: "✅ Mark the right answer (you can pick more than one)",
+    qCorrectMissing: `⚠️ No right answer marked yet. Without one, ${who} will answer live.`,
+    qModeChip: { star: `🎂 ${who} ${g("answers", "answers", "answer")}`, preset: "✅ Set in advance", popular: "👥 Crowd decides" } satisfies Record<AnswerMode, string>,
+    scrAnswerNowMode: { preset: "📱 What's the right answer? Answer on your phone", popular: "📱 What will most people pick? Answer on your phone" },
+    scrAnswerLabel: { preset: "The right answer", popular: "Most of you picked" },
+    scrCorrectCount: {
+      preset: (n: number, total: number) => (total === 0 ? "Nobody answered this time" : n === total ? `All ${total} got it right! 🎉` : `${n} of ${total} got it right`),
+      popular: (n: number, total: number) => (total === 0 ? "Nobody voted this time" : n === total ? `All ${total} agreed! 🎉` : `${n} of ${total} went with the crowd`),
+    },
+    scrNoVotes: "Nobody voted",
+    guestPickPromptMode: { preset: "What's the right answer?", popular: "What will most people pick?" },
+    guestAnswerLabel: { preset: "The right answer:", popular: "Most people picked:" },
+    guestWaitReveal2: "Hold on, the answer is coming…",
+    bdNotYours: { preset: "This one's answer is already set – enjoy the round! 🎉", popular: "The crowd decides this one – enjoy the round! 🎉" },
+    adminModeStatus: { preset: "✅ The answer was set in advance", popular: "👥 The crowd decides when voting closes" },
     stTimerTitle: "⏱ Timer & autopilot",
     stTimer: "Time per question",
     stTimerOff: "No timer",

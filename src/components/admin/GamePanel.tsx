@@ -9,7 +9,7 @@ import type { AdminSnapshot, ControlAction } from "@/lib/types";
 import { Avatar } from "../ui/Avatar";
 import { Button } from "../ui/Button";
 import { Section } from "./Section";
-import { TimerSettings } from "./SettingsPanel";
+import { AnswerModeSettings, TimerSettings } from "./SettingsPanel";
 import type { AdminActions } from "./useAdminActions";
 
 type Confirm = (message: string, confirmLabel?: string) => Promise<boolean>;
@@ -50,7 +50,8 @@ export function GamePanel({
   const primary = suggestedAction(ctx);
   const lastRound = game.currentIndex >= game.totalRounds - 1;
   const hasPractice = snap.questions.some((q) => q.practice && q.active);
-  const waitingForHer = !!round && !round.birthdayLocked && (game.state === "WAITING_FOR_BIRTHDAY" || game.state === "QUESTION_CLOSED");
+  const waitingForHer =
+    !!round && round.answerMode === "star" && !round.birthdayLocked && (game.state === "WAITING_FOR_BIRTHDAY" || game.state === "QUESTION_CLOSED");
 
   const onlinePlayers = new Set(online.filter((p) => p.role === "guest").map((p) => p.playerId));
   const birthdayOnline = online.some((p) => p.role === "birthday");
@@ -115,9 +116,13 @@ export function GamePanel({
             <p className="text-xl font-bold leading-snug">{round.text}</p>
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-lg">
               <span className="tabular-nums">{s.answeredOf(round.answeredPlayerIds.length, round.eligibleCount)}</span>
-              <span className={round.birthdayLocked ? "text-gold-soft" : "text-mute"}>
-                {round.birthdayLocked ? s.adminBirthdayAnswered : s.adminBirthdayNotAnswered}
-              </span>
+              {round.answerMode === "star" ? (
+                <span className={round.birthdayLocked ? "text-gold-soft" : "text-mute"}>
+                  {round.birthdayLocked ? s.adminBirthdayAnswered : s.adminBirthdayNotAnswered}
+                </span>
+              ) : (
+                <span className="text-gold-soft">{s.adminModeStatus[round.answerMode]}</span>
+              )}
               {!lastRound && <span className="text-mute">{s.adminRemaining(game.totalRounds - game.currentIndex - 1)}</span>}
             </div>
             {round.reveal ? (
@@ -186,6 +191,7 @@ export function GamePanel({
       </Section>
 
       {game.state === "LOBBY" && <TimerSettings snap={snap} s={s} actions={actions} />}
+      {game.state === "LOBBY" && <AnswerModeSettings snap={snap} s={s} actions={actions} />}
 
       {/* Players */}
       <Section

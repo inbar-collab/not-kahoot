@@ -82,9 +82,32 @@ export async function runControl(gameId: string, action: ControlAction): Promise
       status = data;
     }
     if (status === "conflict") continue; // someone else changed the game; re-plan
-    return rpcStatus(status);
+    rpcStatus(status);
+    if (plan.roundEffect === "close") await lockPopular(game.id);
+    return;
   }
   throw new ApiError("conflict", 409);
+}
+
+/**
+ * "The crowd decides": once voting on the current question has closed, the
+ * most picked answer becomes the right one (the database does the counting,
+ * atomically). Called after every close; does nothing for other modes.
+ */
+export async function lockPopular(gameId: string): Promise<void> {
+  const { data: g, error } = await db().from("games").select("id, state, current_index").eq("id", gameId).single();
+  if (error) throw error;
+  if (g.state === "QUESTION_OPEN") return;
+  const { data: r, error: e } = await db()
+    .from("rounds")
+    .select("id, answer_mode, revealed_at")
+    .eq("game_id", gameId)
+    .eq("round_index", g.current_index)
+    .maybeSingle();
+  if (e) throw e;
+  if (!r || r.answer_mode !== "popular" || r.revealed_at) return;
+  const { error: e2 } = await db().rpc("lock_popular", { p_game_id: gameId, p_round_id: r.id });
+  if (e2) throw e2;
 }
 
 /** Deletes guests' answers for the current question (only before its reveal). */
@@ -172,6 +195,7 @@ export async function runAutopilot(gameId: string): Promise<boolean> {
     if (e) throw e;
     if (status === "conflict") continue; // someone else moved it; look again
     if (status !== "ok") break;
+    if (plan.plan.roundEffect === "close") await lockPopular(game.id);
     changed = true;
   }
   return changed;

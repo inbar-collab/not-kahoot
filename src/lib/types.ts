@@ -20,6 +20,13 @@ export type Gender = "female" | "male" | "plural";
 
 export type Locale = "he" | "en";
 
+/**
+ * Who decides the right answer: the star live on their phone, the host in
+ * advance, or the crowd (the most picked answer wins).
+ */
+export const ANSWER_MODES = ["star", "preset", "popular"] as const;
+export type AnswerMode = (typeof ANSWER_MODES)[number];
+
 export const TEMPLATE_IDS = [
   "birthday",
   "kids_birthday",
@@ -101,6 +108,8 @@ export interface RoundBase {
   practice: boolean;
   /** Time limit in seconds (0 = no timer), counted from when voting opened. */
   seconds: number;
+  /** Who decides the right answer for this question. */
+  answerMode: AnswerMode;
 }
 
 export interface RoundReveal {
@@ -161,6 +170,10 @@ export interface AdminQuestion {
   practice: boolean;
   /** Own time limit (null = the quiz default, 0 = no timer). */
   seconds: number | null;
+  /** Own answer mode (null = the quiz default). */
+  answerMode: AnswerMode | null;
+  /** The right answer(s), for "set in advance". */
+  correct: number[] | null;
 }
 
 export interface AdminLibraryPhoto {
@@ -192,6 +205,8 @@ export interface AdminSettings {
   /** Default time limit per question in seconds (0 = no timer). */
   questionSeconds: number;
   autoAdvance: boolean;
+  /** Default for who decides the right answer. */
+  answerMode: AnswerMode;
 }
 
 export interface AdminSnapshot {

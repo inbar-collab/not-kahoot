@@ -6,6 +6,7 @@ import type { ScreenSnapshot } from "@/lib/types";
 import type { SoundName } from "@/lib/sound";
 import { AnswerShape } from "../ui/AnswerShape";
 import { QuestionTimer } from "../ui/QuestionTimer";
+import { ModeBadge } from "../ui/ModeBadge";
 import { Portrait } from "../ui/Portrait";
 
 /**
@@ -79,8 +80,10 @@ export function QuestionStage({
           />
         ) : (
           <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="flex flex-col items-center gap-[1.5vh]">
-            <Portrait url={game.birthdayPhotoUrl} name={game.birthdayName} size="min(20vh, 18vw)" />
-            <p className="font-display text-[min(3vh,2.6vw)] text-mute">{s.scrAnswerNow}</p>
+            <ModeBadge mode={round.answerMode} photoUrl={game.birthdayPhotoUrl} name={game.birthdayName} size="min(20vh, 18vw)" />
+            <p className="font-display text-[min(3vh,2.6vw)] text-mute">
+              {round.answerMode === "star" ? s.scrAnswerNow : s.scrAnswerNowMode[round.answerMode]}
+            </p>
           </motion.div>
         )}
 

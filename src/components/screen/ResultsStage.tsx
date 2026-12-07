@@ -5,7 +5,7 @@ import type { Strings } from "@/lib/strings";
 import type { ScreenSnapshot } from "@/lib/types";
 import { AnswerShape } from "../ui/AnswerShape";
 import { Avatar } from "../ui/Avatar";
-import { Portrait } from "../ui/Portrait";
+import { ModeBadge } from "../ui/ModeBadge";
 import { QuestionHeader } from "./QuestionStage";
 
 /**
@@ -54,7 +54,7 @@ export function ResultsStage({ snap, s }: { snap: ScreenSnapshot; s: Strings }) 
                     animate={{ y: 0, opacity: 1, scale: 1 }}
                     transition={{ delay: 1.1, type: "spring", stiffness: 300, damping: 14 }}
                   >
-                    <Portrait url={game.birthdayPhotoUrl} name={game.birthdayName} size="min(7vh, 70px)" />
+                    <ModeBadge mode={round.answerMode} photoUrl={game.birthdayPhotoUrl} name={game.birthdayName} size="min(7vh, 70px)" />
                     <span className="flex h-[4.4vh] w-[4.4vh] items-center justify-center rounded-full bg-gold text-[2.6vh] font-black text-ink-950 shadow-lg">
                       ✓
                     </span>

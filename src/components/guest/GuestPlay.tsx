@@ -178,7 +178,11 @@ function RoundView({ snap, s, token, refresh, msInState }: Props) {
     <div className="flex flex-col items-center px-5 pt-3 text-center">
       <SoftPill>{roundLabel(s, round.index, snap.game)}</SoftPill>
       <SoftHeadline text={round.text} highlight={snap.game.birthdayName} className={`mt-3 ${asking ? "" : "!text-[1.5rem]"}`} />
-      {asking && <p className="mt-2 text-base text-mute">{s.guestPickPrompt}</p>}
+      {asking && (
+        <p className="mt-2 text-base text-mute">
+          {round.answerMode === "star" ? s.guestPickPrompt : s.guestPickPromptMode[round.answerMode]}
+        </p>
+      )}
       {state === "QUESTION_OPEN" && round.seconds > 0 && (
         <div className="mt-4 w-full max-w-xs">
           <QuestionTimer seconds={round.seconds} msInState={msInState} stamp={snap.game.stateChangedAt} variant="bar" label={s.timerLeft} />
@@ -255,7 +259,7 @@ function RoundView({ snap, s, token, refresh, msInState }: Props) {
         )}
         {state !== "QUESTION_OPEN" && (
           <p className="text-xl text-mute">
-            {state === "WAITING_FOR_BIRTHDAY" ? s.guestWaitBirthday : s.guestWaitReveal}
+            {state === "WAITING_FOR_BIRTHDAY" && round.answerMode === "star" ? s.guestWaitBirthday : s.guestWaitReveal}
           </p>
         )}
       </div>
@@ -323,7 +327,7 @@ function RevealView({ snap, s, msInState }: Omit<Props, "token" | "refresh">) {
         </>
       )}
       <div className="w-full max-w-sm rounded-3xl bg-black/20 px-5 py-4">
-        <p className="text-base font-bold opacity-80">{s.guestSheChose}</p>
+        <p className="text-base font-bold opacity-80">{round.answerMode === "star" ? s.guestSheChose : s.guestAnswerLabel[round.answerMode]}</p>
         <div className="mt-2 flex flex-col gap-2">
           {reveal.birthdayChoices.map((c) => (
             <div key={c} className={`tile tile-${c} flex items-center gap-3 rounded-2xl px-4 py-2.5 text-start text-xl font-bold`}>

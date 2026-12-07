@@ -10,7 +10,7 @@ import { REVEAL_ANSWER_MS, REVEAL_COUNT_MS, REVEAL_COUNTDOWN_MS } from "@/lib/ti
 import type { ScreenSnapshot } from "@/lib/types";
 import { Avatar } from "../ui/Avatar";
 import { AnswerShape } from "../ui/AnswerShape";
-import { Portrait } from "../ui/Portrait";
+import { ModeBadge } from "../ui/ModeBadge";
 
 /** 3-2-1, then her answer(s) with her photo, then how many knew her. */
 export function RevealStage({
@@ -52,6 +52,7 @@ export function RevealStage({
 
   if (!reveal) return null;
   const correctPlayers = players.filter((p) => reveal.correctPlayerIds.includes(p.id));
+  const mode = round.answerMode;
 
   return (
     <div className="flex h-full flex-col items-center justify-center px-[5vw] pb-[3vh] pt-[18vh] text-center">
@@ -96,18 +97,25 @@ export function RevealStage({
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: "spring", stiffness: 200, damping: 14 }}
               >
-                <Portrait url={game.birthdayPhotoUrl} name={game.birthdayName} size="min(26vh, 26vw)" />
+                <ModeBadge mode={mode} photoUrl={game.birthdayPhotoUrl} name={game.birthdayName} size="min(26vh, 26vw)" />
               </motion.div>
-              <HerAnswers options={round.options} choices={reveal.birthdayChoices} label={s.scrHerAnswer} />
+              <HerAnswers
+                options={round.options}
+                choices={reveal.birthdayChoices}
+                label={mode === "star" ? s.scrHerAnswer : s.scrAnswerLabel[mode]}
+                empty={s.scrNoVotes}
+              />
             </div>
 
             <div className="mt-[4vh] min-h-[16vh]">
               {showCount && (
                 <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-center gap-[2vh]">
                   <p className="font-display text-[min(6vh,5.5vw)] font-bold text-cream" role="status">
-                    {reveal.correctCount === 0 && reveal.answeredCount > 0
-                      ? s.scrNobodyKnew
-                      : s.scrKnewHer(reveal.correctCount, reveal.answeredCount)}
+                    {mode !== "star"
+                      ? s.scrCorrectCount[mode](reveal.correctCount, reveal.answeredCount)
+                      : reveal.correctCount === 0 && reveal.answeredCount > 0
+                        ? s.scrNobodyKnew
+                        : s.scrKnewHer(reveal.correctCount, reveal.answeredCount)}
                   </p>
                   {reveal.answeredCount > 0 && (
                     <motion.p
@@ -151,7 +159,7 @@ function quip(s: Strings, correct: number, answered: number, seed: number): stri
 }
 
 /** Her answer(s) as gold cards. The box has a fixed size; long answers shrink to fit. */
-function HerAnswers({ options, choices, label }: { options: string[]; choices: number[]; label: string }) {
+function HerAnswers({ options, choices, label, empty }: { options: string[]; choices: number[]; label: string; empty: string }) {
   const ref = useAutoFit<HTMLDivElement>([options.join("|"), choices.join(",")], {
     maxVh: 0.065,
     maxVw: 0.055,
@@ -168,6 +176,7 @@ function HerAnswers({ options, choices, label }: { options: string[]; choices: n
         }`}
         style={{ fontSize: "var(--fit)" }}
       >
+        {choices.length === 0 && <p className="font-display font-bold text-mute">{empty}</p>}
         {choices.map((c, i) => (
           <motion.div
             key={c}
