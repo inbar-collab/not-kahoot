@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { TIMER_CHOICES } from "@/lib/autopilot";
+import { MAX_PRACTICE } from "@/lib/practice";
 import { ANSWER_MODES, type AnswerMode, type OptionsSource } from "@/lib/types";
 import { AnimatePresence, motion } from "motion/react";
 import type { Strings } from "@/lib/strings";
@@ -46,7 +47,8 @@ export function QuestionsPanel({
 }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
-  const practice = snap.questions.find((q) => q.practice);
+  // Up to MAX_PRACTICE warm-up questions, always played first, never scored.
+  const practices = snap.questions.filter((q) => q.practice);
   const qs = snap.questions.filter((q) => !q.practice);
   const edit = (q: AdminQuestion) => setDraft({
       id: q.id,
@@ -96,7 +98,7 @@ export function QuestionsPanel({
           <Button className="w-full" onClick={() => setDraft({ text: "", options: ["", ""], practice: false, seconds: null, answerMode: null, correct: [], optionsSource: "fixed", playerCount: 4 })}>
             {s.qAdd}
           </Button>
-          {!practice && (
+          {practices.length < MAX_PRACTICE && (
             <Button
               variant="secondary"
               className="w-full"
@@ -113,14 +115,16 @@ export function QuestionsPanel({
           )}
         </AnimatePresence>
 
-        {practice && (
-          <div className="mb-4">
-            {draft?.id === practice.id ? (
-              <Editor draft={draft} setDraft={setDraft} s={s} onSave={save} busy={actions.busy === "saveQuestion"} quizSeconds={snap.settings.questionSeconds} quizMode={snap.settings.answerMode} />
-            ) : (
-              <ul>
-                <QuestionRow q={practice} i={-1} last quizMode={snap.settings.answerMode} s={s} actions={actions} confirm={confirm} onEdit={() => edit(practice)} />
-              </ul>
+        {practices.length > 0 && (
+          <div className="mb-4 flex flex-col gap-3">
+            {practices.map((practice) =>
+              draft?.id === practice.id ? (
+                <Editor key={practice.id} draft={draft} setDraft={setDraft} s={s} onSave={save} busy={actions.busy === "saveQuestion"} quizSeconds={snap.settings.questionSeconds} quizMode={snap.settings.answerMode} />
+              ) : (
+                <ul key={practice.id}>
+                  <QuestionRow q={practice} i={-1} last quizMode={snap.settings.answerMode} s={s} actions={actions} confirm={confirm} onEdit={() => edit(practice)} />
+                </ul>
+              ),
             )}
             <p className="mt-2 text-sm text-mute">{s.qPracticeHint}</p>
           </div>

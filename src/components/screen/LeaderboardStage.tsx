@@ -42,7 +42,10 @@ export function LeaderboardStage({
   // Mostly the event's own show (cake climb, aisle walk, hora…), and every
   // third time one of the classic ones, for variety.
   const i = snap.game.currentIndex;
-  const classic = i % 3 === 2 ? (Math.floor(i / 3) % 2 === 0 || snap.game.template === "kids" ? "race" : "rockets") : null;
+  // Hanukkah has two shows of its own (the sufganiyah tower and the dreidel race) and alternates them.
+  const classic =
+    snap.game.template === "hanukkah" ? null : i % 3 === 2 ? (Math.floor(i / 3) % 2 === 0 || snap.game.template === "kids" ? "race" : "rockets") : null;
+  const alt = snap.game.template === "hanukkah" && Math.floor(i / 5) % 2 === 1;
   const show = classic ?? "theme";
 
   // Watching it happen (not a refresh in the middle): play sounds and animate.
@@ -83,6 +86,7 @@ export function LeaderboardStage({
           <motion.div key="race" className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
             {show === "theme" ? (
               <ThemeShow
+                alt={alt}
                 template={snap.game.template}
                 standings={standings}
                 s={s}

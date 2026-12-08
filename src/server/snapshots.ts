@@ -4,7 +4,7 @@ import "server-only";
 //   * the birthday person never gets anything about guests' answers;
 //   * the admin sees who answered, but not what, until the reveal.
 
-import { computeReveal, computeStandings, type ScoringAnswer, type ScoringRound } from "@/lib/scoring";
+import { answerPoints, computeReveal, computeStandings, type ScoringAnswer, type ScoringRound } from "@/lib/scoring";
 import { effectiveSeconds } from "@/lib/autopilot";
 import { isRoundState } from "@/lib/state-machine";
 import type {
@@ -45,6 +45,7 @@ function publicGame(b: GameBundle): PublicGame {
     allowLateJoin: g.allow_late_join,
     autoAdvance: g.auto_advance,
     answerMode: g.answer_mode ?? "star",
+    speedPoints: !!g.speed_points,
     serverNow: new Date().toISOString(),
   };
 }
@@ -88,6 +89,8 @@ function scoringRounds(b: GameBundle): ScoringRound[] {
     birthdayChoices: r.birthday_choices,
     optionCount: r.options.length,
     practice: r.is_practice,
+    openedAt: r.opened_at ? Date.parse(r.opened_at) : null,
+    seconds: effectiveSeconds(r.seconds, b.game.question_seconds),
   }));
 }
 
@@ -95,7 +98,7 @@ function activeAnswers(b: GameBundle): ScoringAnswer[] {
   const active = new Set(b.players.map((p) => p.id));
   return b.answers
     .filter((a) => active.has(a.player_id))
-    .map((a) => ({ roundId: a.round_id, playerId: a.player_id, choice: a.choice }));
+    .map((a) => ({ roundId: a.round_id, playerId: a.player_id, choice: a.choice, at: Date.parse(a.created_at) }));
 }
 
 function currentRound(b: GameBundle): RoundRow | null {
@@ -103,7 +106,7 @@ function currentRound(b: GameBundle): RoundRow | null {
 }
 
 function standings(b: GameBundle) {
-  return computeStandings(b.players.map(publicPlayer), scoringRounds(b), activeAnswers(b));
+  return computeStandings(b.players.map(publicPlayer), scoringRounds(b), activeAnswers(b), { speed: b.game.speed_points });
 }
 
 function revealFor(b: GameBundle, r: RoundRow) {
@@ -129,7 +132,7 @@ export function screenSnapshot(b: GameBundle): ScreenSnapshot {
           reveal: r.revealed_at ? revealFor(b, r) : null,
         }
       : null,
-    standings: state === "LEADERBOARD" || state === "FINISHED" ? standings(b) : null,
+    standings: state === "LEADERBOARD" || state === "FINISHED" || state === "RESULTS" ? standings(b) : null,
   };
 }
 
@@ -168,6 +171,9 @@ export function buildGuest(b: GameBundle, player: PlayerRow | null, status: Gues
             ? {
                 birthdayChoices: r.birthday_choices!,
                 correct: mine ? r.birthday_choices!.includes(mine.choice) : null,
+                points: mine
+                  ? answerPoints(scoringRounds(b).find((x) => x.id === r.id)!, { choice: mine.choice, at: Date.parse(mine.created_at) }, b.game.speed_points)
+                  : 0,
               }
             : null,
         }
@@ -228,6 +234,7 @@ export function adminSnapshot(b: AdminBundle): AdminSnapshot {
       questionSeconds: g.question_seconds,
       autoAdvance: g.auto_advance,
       answerMode: g.answer_mode ?? "star",
+      speedPoints: !!g.speed_points,
     },
     birthdayToken: g.birthday_token,
     players: b.players.map(publicPlayer),

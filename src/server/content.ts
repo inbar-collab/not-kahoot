@@ -1,6 +1,7 @@
 import "server-only";
 // Settings, questions and the photo library (admin only).
 import { ANSWER_MODES, TEMPLATE_IDS, type AnswerMode, type Gender, type TemplateId } from "@/lib/types";
+import { MAX_PRACTICE } from "@/lib/practice";
 import { ApiError } from "./http";
 import { deleteImages } from "./images";
 import type { GameRow, QuestionRow } from "./rows";
@@ -50,6 +51,7 @@ export async function updateSettings(game: GameRow, input: Record<string, unknow
   if ("allowLateJoin" in input) patch.allow_late_join = !!input.allowLateJoin;
   if ("questionSeconds" in input) patch.question_seconds = intOrNull(input.questionSeconds, 0, 600) ?? 0;
   if ("autoAdvance" in input) patch.auto_advance = !!input.autoAdvance;
+  if ("speedPoints" in input) patch.speed_points = !!input.speedPoints;
   if ("answerMode" in input) {
     if (!ANSWER_MODES.includes(input.answerMode as AnswerMode)) throw new ApiError("settings_invalid");
     patch.answer_mode = input.answerMode;
@@ -173,14 +175,14 @@ export async function addQuestions(game: GameRow, list: unknown, practice: unkno
 /** Marks one question as the practice question (only one per game) or unmarks it. */
 export async function setQuestionPractice(game: GameRow, id: unknown, practice: boolean) {
   const q = await getQuestion(game, id);
-  if (practice) {
-    const { error: e } = await db()
+  if (practice && !q.is_practice) {
+    const { count, error: e } = await db()
       .from("questions")
-      .update({ is_practice: false })
+      .select("id", { count: "exact", head: true })
       .eq("game_id", game.id)
-      .eq("is_practice", true)
-      .neq("id", q.id);
+      .eq("is_practice", true);
     if (e) throw e;
+    if ((count ?? 0) >= MAX_PRACTICE) throw new ApiError("question_invalid");
   }
   const { error } = await db().from("questions").update({ is_practice: practice }).eq("id", q.id);
   if (error) throw error;

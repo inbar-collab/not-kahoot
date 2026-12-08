@@ -5,7 +5,7 @@ import type { Strings } from "@/lib/strings";
 import type { Standing, TemplateId } from "@/lib/types";
 import { Figure, RUNNER_COLORS } from "../finale/Figure";
 import { Avatar } from "../ui/Avatar";
-import { Balloon, Cloud, Rocket } from "../theme/Ambient";
+import { Balloon, Cloud, Coin, Dreidel, Rocket } from "../theme/Ambient";
 
 /**
  * The score show, in the event's own world. Every player's character gets as
@@ -39,6 +39,8 @@ export interface ShowProps {
   /** Hide the big heading (the finale has its own). */
   hideTitle?: boolean;
   maxLanes?: number;
+  /** The event's second show, where it has one (Hanukkah: the dreidel race). */
+  alt?: boolean;
 }
 
 interface Entry {
@@ -62,11 +64,12 @@ const VERTICAL: Partial<Record<TemplateId, true>> = { birthday: true, kids_birth
 
 export function ThemeShow(props: ShowProps) {
   const { template, standings, s, elapsed, duration, animate, finale = false, hideTitle = false, maxLanes = 8 } = props;
+  const alt = !!props.alt && !!ALT_SCENES[template];
   const shown = standings.slice(0, maxLanes);
   const rest = standings.slice(maxLanes);
   const done = elapsed >= duration * 1000;
   const settled = elapsed >= duration * 1000 + 700;
-  const vertical = !!VERTICAL[template];
+  const vertical = !!VERTICAL[template] && !alt;
   const rtl = s.dir === "rtl";
 
   if (shown.length === 0) {
@@ -101,7 +104,7 @@ export function ThemeShow(props: ShowProps) {
     };
   });
   const ctx: Ctx = { n, done, settled, animate, figW: `min(${(vertical ? 50 : 30) / Math.max(n, 4)}vw, ${vertical ? 9 : 7.5}vh)`, rtl, finale, frac: Math.min(1, elapsed / (duration * 1000)) };
-  const Scene = SCENES[template] ?? SCENES.birthday!;
+  const Scene = (alt ? ALT_SCENES[template] : SCENES[template]) ?? SCENES.birthday!;
 
   return (
     <div className="relative flex h-full flex-col">
@@ -111,7 +114,7 @@ export function ThemeShow(props: ShowProps) {
           animate={{ y: 0, opacity: 1 }}
           className="hero-title relative z-10 shrink-0 pt-[2.5vh] text-center text-[min(6vh,5vw)] leading-tight"
         >
-          {s.scrShowTitle[template]}
+          {alt && template === "hanukkah" ? s.hanukkahRaceTitle : s.scrShowTitle[template]}
         </motion.h1>
       )}
       <div className="relative min-h-0 flex-1">
@@ -987,5 +990,67 @@ function SufganiyahScene({ entries, ctx, s }: SceneProps) {
         )}
       />
     </>
+  );
+}
+
+// Hanukkah, the second show: a dreidel race. Each player's dreidel spins
+// across the table to a pile of gelt and sufganiyot; the leader's lands on ג.
+const ALT_SCENES: Partial<Record<TemplateId, (p: SceneProps) => ReactNode>> = { hanukkah: DreidelRaceScene };
+
+function DreidelRaceScene({ entries, ctx, s, finale }: SceneProps) {
+  return (
+    <Race
+      entries={entries}
+      ctx={ctx}
+      finale={finale}
+      span={76}
+      finishAt={91}
+      backdrop={
+        // a long blue-and-white table runner
+        <div className="absolute inset-y-[2%] inset-x-0 rounded-[1.4vh] bg-[repeating-linear-gradient(90deg,rgb(28_79_216/.10)_0_6vh,rgb(255_255_255/.5)_6vh_12vh)] shadow-[inset_0_0_0_2px_rgb(13_42_107/.15)]" />
+      }
+      finish={() => (
+        <div className="relative flex h-full w-[min(20vh,12vw)] flex-col items-center justify-center">
+          <div className="absolute inset-y-0 left-1/2 w-[0.9vh] -translate-x-1/2 rounded-full bg-[repeating-linear-gradient(#1c4fd8_0_2vh,#ffffff_2vh_4vh)]" />
+          <motion.div
+            className="relative flex flex-col items-center"
+            animate={ctx.done ? { y: ["0vh", "-1.6vh", "0vh"] } : undefined}
+            transition={{ duration: 0.6, repeat: ctx.done ? 2 : 0 }}
+          >
+            <span className="text-[min(10vh,6vw)] leading-none drop-shadow">🍩</span>
+            <div className="-mt-[1vh] flex">
+              {[0, 1, 2].map((k) => (
+                <div key={k} className="h-[4vh] w-[4vh]">
+                  <Coin />
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        </div>
+      )}
+      rider={(e) => (
+        <>
+          <motion.div
+            className="relative h-[min(10vh,7vw)] w-[min(6.6vh,4.6vw)]"
+            animate={
+              ctx.done
+                ? { rotate: e.leader ? [0, -12, 8, 0] : 18, scaleX: 1 }
+                : { scaleX: [1, -1, 1], rotate: [-6, 6, -6] }
+            }
+            transition={ctx.done ? { duration: 0.6 } : { repeat: Infinity, duration: 0.35, ease: "linear" }}
+            style={{ transformOrigin: "50% 95%" }}
+          >
+            <Dreidel i={e.slot + 1} letter={ctx.done && e.leader ? "ג" : "נ"} />
+            <div className="absolute left-1/2 top-[-34%] -translate-x-1/2">
+              <Avatar player={e.st.player} size={40} className="!h-[min(4.6vh,3.2vw)] !w-[min(4.6vh,3.2vw)] ring-2 ring-white" />
+            </div>
+          </motion.div>
+          <div className="mb-[2vh] flex flex-col items-start">
+            <Crown show={ctx.settled && e.leader && !finale} />
+            <Turtle e={e} ctx={ctx} s={s} />
+          </div>
+        </>
+      )}
+    />
   );
 }

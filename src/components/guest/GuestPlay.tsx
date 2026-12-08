@@ -316,7 +316,7 @@ function RevealView({ snap, s, msInState }: Omit<Props, "token" | "refresh">) {
     >
       {right ? (
         <>
-          <CorrectBadge label={round.practice ? "✓" : "+1"} />
+          <CorrectBadge label={round.practice ? "✓" : `+${(reveal.points || 1).toLocaleString()}`} />
           <p className="font-display text-4xl font-black drop-shadow">{pick(s.guestCorrectLines, round.index + (snap.me?.score ?? 0))}</p>
         </>
       ) : (

@@ -10,7 +10,7 @@ export function CorrectBadge({ label = "+1" }: { label?: string }) {
       transition={{ type: "spring", stiffness: 300, damping: 12 }}
       className="flex h-36 w-36 items-center justify-center rounded-full bg-white text-[#0f9a5a] shadow-[0_0_0_10px_rgb(255_255_255/0.25),0_20px_50px_-10px_rgb(0_0_0/0.4)]"
     >
-      <bdi dir="ltr" className="font-display text-6xl font-black">{label}</bdi>
+      <bdi dir="ltr" className={`font-display font-black ${label.length > 3 ? "text-5xl" : "text-6xl"}`}>{label}</bdi>
     </motion.div>
   );
 }

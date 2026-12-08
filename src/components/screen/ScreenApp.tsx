@@ -93,7 +93,7 @@ export function ScreenApp({ params, baseUrl }: { params: Promise<{ code: string 
       stage = <RevealStage snap={data} s={s} msInState={msInState} sound={sound} />;
       break;
     case "RESULTS":
-      stage = <ResultsStage snap={data} s={s} />;
+      stage = <ResultsStage snap={data} s={s} msInState={msInState} />;
       break;
     case "LEADERBOARD":
       stage = <LeaderboardStage snap={data} s={s} msInState={msInState} sound={sound} />;

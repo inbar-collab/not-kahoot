@@ -46,6 +46,7 @@ export function SettingsPanel({ snap, s, actions }: { snap: AdminSnapshot; s: St
             delete rest.questionSeconds;
             delete rest.autoAdvance;
             delete rest.answerMode;
+            delete rest.speedPoints;
             void actions.run("settings", { settings: rest }, s.saved);
           }}
         >
@@ -213,6 +214,8 @@ export function TimerSettings({ snap, s, actions }: { snap: AdminSnapshot; s: St
         <Toggle label={s.stAuto} on={autoAdvance} onChange={(v) => save({ autoAdvance: v })} />
         <p className="-mt-2 text-base text-mute">{s.stAutoHint}</p>
         {autoAdvance && questionSeconds === 0 && <p className="rounded-2xl bg-ink-800 p-3 text-base">{s.stAutoNoTimer}</p>}
+        <Toggle label={s.stSpeed} on={snap.settings.speedPoints} onChange={(v) => save({ speedPoints: v })} />
+        <p className="-mt-2 text-base text-mute">{s.stSpeedHint}</p>
       </div>
     </Section>
   );

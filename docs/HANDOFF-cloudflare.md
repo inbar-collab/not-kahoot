@@ -21,12 +21,13 @@
 
 1. **Database:**
    - Wait for `get_project` to show `ACTIVE_HEALTHY`.
-   - Apply these four migrations with Supabase MCP `apply_migration` (name + file contents), in order:
+   - Apply these five migrations (the first four were applied to production on 2026-12-08; check `list_migrations`) with Supabase MCP `apply_migration` (name + file contents), in order:
      1. `supabase/migrations/20261206000000_hanukkah_template.sql`
      2. `supabase/migrations/20261206000100_question_timer.sql`
      3. `supabase/migrations/20261207000000_answer_modes.sql` (answer modes: the star / set in advance / the crowd decides; adds `lock_popular`, updates `start_game` and `birthday_lock`)
      4. `supabase/migrations/20261208000000_player_answers.sql` (random players as answers: `options_source`, `option_player_ids`, `assign_player_options`, updates `start_game`)
-   - The current code reads the new columns, so games won't load anywhere (Vercel or Cloudflare) until all four are applied.
+     5. `supabase/migrations/20261208100000_speed_points.sql` (speed points; allows up to 3 practice questions)
+   - The current code reads the new columns, so games won't load anywhere (Vercel or Cloudflare) until all five are applied.
    - Confirm with `list_migrations`.
 2. **Automatic deploys from GitHub (Workers Builds),** through the `cloudflare` MCP server (`mcp__cloudflare__execute`).
    - A GitHub connection for org `inbar-collab` already exists (`provider_account_id` `346214457`, made for the `shelfit` Worker), and its build token can be reused (`build_token_uuid` `20bc7dbf-df8d-49b4-907d-3eec06b108a0`).

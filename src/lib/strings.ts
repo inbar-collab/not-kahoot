@@ -77,6 +77,7 @@ function he(ctx: StringsContext) {
     age: (n: number) => g(`חוגגת ${n}`, `חוגג ${n}`, `חוגגים ${n}`),
     questionOf: (i: number, total: number) => `שאלה ${i} מתוך ${total}`,
     practiceLabel: "🎯 שאלת תרגול · לא נספרת בניקוד",
+    practiceLabelN: (i: number, n: number) => `🎯 שאלת תרגול ${i} מתוך ${n} · לא נספרת`,
     answeredOf: (n: number, total: number) => `${n} מתוך ${total} ענו`,
     streak: (n: number) => `🔥 ${n} ברצף`,
     pronouns: { female: "היא", male: "הוא", plural: "הם (זוג / קבוצה)" } satisfies Record<Gender, string>,
@@ -447,7 +448,7 @@ function he(ctx: StringsContext) {
     qAdd: "➕ שאלה חדשה",
     qAddPractice: "🎯 שאלת תרגול חדשה",
     qPractice: "🎯 שאלת תרגול",
-    qPracticeHint: "שאלת התרגול תמיד נשאלת ראשונה, כדי שכולם יבינו איך משחקים, ולא נספרת בניקוד. יכולה להיות רק אחת.",
+    qPracticeHint: "שאלות התרגול תמיד נשאלות ראשונות, כדי שכולם יבינו איך משחקים, ולא נספרות בניקוד. אפשר עד 3 שאלות תרגול.",
     qMakePractice: "🎯 להפוך לתרגול",
     qUnmakePractice: "ביטול תרגול",
     qPracticeCheckbox: "שאלת תרגול (נשאלת ראשונה, לא נספרת בניקוד)",
@@ -496,6 +497,17 @@ function he(ctx: StringsContext) {
     stLeaderboardEvery: "להציג את המרוץ לצמרת כל X שאלות (0 = רק כשאני בוחר/ת)",
     stSounds: "צלילים במסך הטלוויזיה",
     stLateJoin: "לאפשר הצטרפות באמצע המשחק",
+    stSpeed: "⚡ נקודות על מהירות",
+    stSpeedHint: "תשובה נכונה שווה 500 נקודות, ועוד עד 500 לפי כמה מהר עניתם. תשובה לא נכונה שווה 0, גם אם הייתה מהירה. שאלות תרגול לא נספרות.",
+    scrScoreboard: "🏆 טבלת הניקוד",
+    scrMore: (n: number) => `ועוד ${n}`,
+    dreidelLines: {
+      "נ": "נ – נס גדול! אף אחד לא זז מהמקום 😅",
+      "ג": "ג – גדול! המוביל לוקח הכול 👑",
+      "ה": "ה – חצי! חצי מהחבר׳ה עוד בתמונה 😬",
+      "פ": "פ – פה! מי שאחרון מביא את הסופגניות 🍩",
+    } as Record<string, string>,
+    hanukkahRaceTitle: "מרוץ הסביבונים! 🕎",
     qSource: "✍️ התשובות",
     qSourceFixed: "✍️ כותבים תשובות",
     qSourcePlayers: "🎲 שחקנים אקראיים מהמשחק",
@@ -595,6 +607,7 @@ function en(ctx: StringsContext): Strings {
     age: (n: number) => `turning ${n}`,
     questionOf: (i: number, total: number) => `Question ${i} of ${total}`,
     practiceLabel: "🎯 Practice round · doesn't count",
+    practiceLabelN: (i: number, n: number) => `🎯 Practice ${i} of ${n} · doesn't count`,
     answeredOf: (n: number, total: number) => `${n} of ${total} answered`,
     streak: (n: number) => `🔥 ${n} in a row`,
     pronouns: { female: "She", male: "He", plural: "They (couple / group)" },
@@ -935,7 +948,7 @@ function en(ctx: StringsContext): Strings {
     qAdd: "➕ New question",
     qAddPractice: "🎯 New practice question",
     qPractice: "🎯 Practice question",
-    qPracticeHint: "The practice question is always asked first so everyone learns how to play, and it doesn't count. There can be only one.",
+    qPracticeHint: "Practice questions are always asked first so everyone learns how to play, and they don't count. You can have up to 3.",
     qMakePractice: "🎯 Make practice",
     qUnmakePractice: "Not practice",
     qPracticeCheckbox: "Practice question (asked first, doesn't count)",
@@ -982,6 +995,17 @@ function en(ctx: StringsContext): Strings {
     stLeaderboardEvery: "Show the race to the top every X questions (0 = only when I choose)",
     stSounds: "Sound on the TV screen",
     stLateJoin: "Allow joining mid-game",
+    stSpeed: "⚡ Points for speed",
+    stSpeedHint: "A right answer is worth 500 points, plus up to 500 more for answering fast. A wrong answer is worth 0, however fast. Practice questions don't count.",
+    scrScoreboard: "🏆 Scoreboard",
+    scrMore: (n: number) => `+${n} more`,
+    dreidelLines: {
+      "נ": "Nun – a great miracle: nobody moved 😅",
+      "ג": "Gimel – the leader takes it all 👑",
+      "ה": "Hey – half the room is still in it 😬",
+      "פ": "Pe – last place brings the doughnuts 🍩",
+    } as Record<string, string>,
+    hanukkahRaceTitle: "The great dreidel race! 🕎",
     qSource: "✍️ The answers",
     qSourceFixed: "✍️ Write the answers",
     qSourcePlayers: "🎲 Random players from the game",
@@ -1049,7 +1073,7 @@ function en(ctx: StringsContext): Strings {
 
 /** "Question 3 of 25", or the practice label. The practice round is not numbered. */
 export function roundLabel(s: Strings, index: number, game: Pick<PublicGame, "totalRounds" | "practiceRounds">): string {
-  if (index < game.practiceRounds) return s.practiceLabel;
+  if (index < game.practiceRounds) return game.practiceRounds > 1 ? s.practiceLabelN(index + 1, game.practiceRounds) : s.practiceLabel;
   return s.questionOf(index + 1 - game.practiceRounds, game.totalRounds - game.practiceRounds);
 }
 

@@ -24,6 +24,8 @@ export interface GameRow {
   question_seconds: number;
   /** Autopilot: the game moves on by itself. */
   auto_advance: boolean;
+  /** Right answers earn more the faster they came. */
+  speed_points: boolean;
   /** Default for who decides the right answer. */
   answer_mode: AnswerMode;
   state: GameState;

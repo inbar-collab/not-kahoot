@@ -13,12 +13,37 @@ export interface ScoringRound {
   birthdayChoices: number[] | null;
   optionCount: number;
   practice?: boolean;
+  /** When voting first opened (ms since epoch), for speed points. */
+  openedAt?: number | null;
+  /** The question's time limit in seconds (0 = none), for speed points. */
+  seconds?: number;
 }
 
 export interface ScoringAnswer {
   roundId: string;
   playerId: string;
   choice: number;
+  /** When the answer came in (ms since epoch), for speed points. */
+  at?: number;
+}
+
+/**
+ * Points for speed (when the game has it on): a right answer is worth
+ * SPEED_BASE plus up to SPEED_BONUS more, shrinking evenly from the moment
+ * the question opened to the end of its timer (a 30-second window when it
+ * has no timer). A wrong answer is worth nothing, however fast.
+ * Without speed points, a right answer is worth 1.
+ */
+export const SPEED_BASE = 500;
+export const SPEED_BONUS = 500;
+export const SPEED_WINDOW_S = 30;
+
+export function answerPoints(round: ScoringRound, answer: Pick<ScoringAnswer, "choice" | "at">, speed: boolean): number {
+  if (!isCorrect(round, answer.choice)) return 0;
+  if (!speed) return 1;
+  const windowMs = (round.seconds && round.seconds > 0 ? round.seconds : SPEED_WINDOW_S) * 1000;
+  const took = round.openedAt != null && answer.at != null ? Math.max(0, answer.at - round.openedAt) : windowMs;
+  return SPEED_BASE + Math.round(SPEED_BONUS * Math.max(0, 1 - took / windowMs));
 }
 
 export function isCorrect(round: ScoringRound, choice: number): boolean {
@@ -35,6 +60,7 @@ export function computeStandings(
   players: PublicPlayer[],
   rounds: ScoringRound[],
   answers: ScoringAnswer[],
+  opts: { speed?: boolean } = {},
 ): Standing[] {
   const scored = rounds.filter((r) => !r.practice);
   const revealed = scored.filter((r) => r.revealed).sort((a, b) => a.index - b.index);
@@ -50,8 +76,9 @@ export function computeStandings(
       if (a.playerId !== player.id) continue;
       const r = byRound.get(a.roundId);
       if (!r || !isCorrect(r, a.choice)) continue;
-      score += 1;
-      if (r !== lastRevealed) previousScore += 1;
+      const points = answerPoints(r, a, !!opts.speed);
+      score += points;
+      if (r !== lastRevealed) previousScore += points;
     }
     let streak = 0;
     for (let k = revealed.length - 1; k >= 0; k--) {

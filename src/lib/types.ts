@@ -80,6 +80,8 @@ export interface PublicGame {
   autoAdvance: boolean;
   /** The game's default for who decides the right answer. */
   answerMode: AnswerMode;
+  /** Right answers earn more the faster they came. */
+  speedPoints: boolean;
   /** Server clock at the time the snapshot was built (ISO). */
   serverNow: string;
 }
@@ -154,7 +156,7 @@ export interface GuestSnapshot {
     | (RoundBase & {
         myChoice: number | null;
         /** Only present once the round has been revealed. */
-        reveal: { birthdayChoices: number[]; correct: boolean | null } | null;
+        reveal: { birthdayChoices: number[]; correct: boolean | null; points: number } | null;
       })
     | null;
   /** Only present in FINISHED. */
@@ -219,6 +221,7 @@ export interface AdminSettings {
   autoAdvance: boolean;
   /** Default for who decides the right answer. */
   answerMode: AnswerMode;
+  speedPoints: boolean;
 }
 
 export interface AdminSnapshot {

@@ -204,13 +204,13 @@ export function Coin() {
 }
 
 /** A dreidel (sevivon), with the letter nun. */
-export function Dreidel({ i = 0 }: { i?: number }) {
+export function Dreidel({ i = 0, letter = "נ" }: { i?: number; letter?: string }) {
   return (
     <svg viewBox="0 0 40 60" className="h-full w-full overflow-visible">
       <path d="M17 1h6v11h-6z" fill="#f0a81e" stroke="#0d2a6b" strokeWidth="2.5" strokeLinejoin="round" />
       <path d="M5 12h30v22L20 58 5 34z" style={{ fill: A(i) }} stroke="#0d2a6b" strokeWidth="2.5" strokeLinejoin="round" />
       <path d="M5 12h30v6H5z" fill="#fff" opacity=".35" />
-      <text x="20" y="31" textAnchor="middle" fontSize="15" fontWeight="900" fill="#fff" stroke="#0d2a6b" strokeWidth=".8" fontFamily="system-ui">נ</text>
+      <text x="20" y="31" textAnchor="middle" fontSize="15" fontWeight="900" fill="#fff" stroke="#0d2a6b" strokeWidth=".8" fontFamily="system-ui">{letter}</text>
     </svg>
   );
 }

@@ -20,8 +20,8 @@ import { LB_DONE_MS, REVEAL_COUNT_MS } from "./timing";
 export const AUTO_INTRO_MS = 9000;
 /** The 3-2-1, the star's answer and "N knew her", then a moment to take it in. */
 export const AUTO_REVEAL_MS = REVEAL_COUNT_MS + 3500;
-/** How the room voted. */
-export const AUTO_RESULTS_MS = 7000;
+/** How the room voted, and the scoreboard. */
+export const AUTO_RESULTS_MS = 10000;
 /** The score show, then a moment on the final picture. */
 export const AUTO_LEADERBOARD_MS = LB_DONE_MS + 4000;
 /** After the timer hits zero, so a last-second tap still counts. */

@@ -1,5 +1,6 @@
 import "server-only";
 import { randomInt } from "node:crypto";
+import { MAX_PRACTICE } from "@/lib/practice";
 import type { AnswerMode, OptionsSource } from "@/lib/types";
 import type { GameRow, LibraryPhotoRow, QuestionRow } from "./rows";
 
@@ -62,9 +63,9 @@ export function buildRounds(
   questions: QuestionRow[],
   library: LibraryPhotoRow[],
 ): RoundSeed[] {
-  const practice = questions.find((q) => q.active && q.is_practice);
+  const practice = questions.filter((q) => q.active && q.is_practice).slice(0, MAX_PRACTICE);
   const scored = questions.filter((q) => q.active && !q.is_practice).slice(0, plannedRoundCount(game, questions));
-  const chosen = practice ? [practice, ...scored] : scored;
+  const chosen = [...practice, ...scored];
   let deck: string[] = [];
   const draw = (): string | null => {
     if (library.length === 0) return null;

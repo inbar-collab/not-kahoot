@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { motion } from "motion/react";
 import { useAutoFit } from "@/hooks/useAutoFit";
 import type { Strings } from "@/lib/strings";
@@ -7,20 +8,25 @@ import { AnswerShape } from "../ui/AnswerShape";
 import { Avatar } from "../ui/Avatar";
 import { ModeBadge } from "../ui/ModeBadge";
 import { QuestionHeader } from "./QuestionStage";
+import { Scoreboard } from "./Scoreboard";
 
 /**
  * How the room voted: one colored column per answer, rising to its count.
  * The star's answer(s) keep their color and get a ✓ with the star's photo;
  * the others fade back. Voters' faces sit inside each column.
  */
-export function ResultsStage({ snap, s }: { snap: ScreenSnapshot; s: Strings }) {
+export function ResultsStage({ snap, s, msInState }: { snap: ScreenSnapshot; s: Strings; msInState: () => number }) {
   const { game, players } = snap;
   const round = snap.round!;
   const reveal = round.reveal;
   // Hooks first: they must run on every render.
   const titleRef = useAutoFit<HTMLDivElement>([round.id, round.text], { maxVh: 0.05, maxVw: 0.045, minVh: 0.024 });
   const labelsRef = useAutoFit<HTMLDivElement>([round.id, round.options.join("|")], { maxVh: 0.032, maxVw: 0.022, minVh: 0.016 });
+  // Watching it live (not a refresh in the middle): play the entrances.
+  const [animate] = useState(() => msInState() < 1500);
   if (!reveal) return null;
+  // The scoreboard sits beside the votes once anyone has played (never on a practice question).
+  const board = !round.practice && !!snap.standings && snap.standings.length > 0;
   const max = Math.max(1, ...reveal.distribution);
   const byId = new Map(players.map((p) => [p.id, p]));
 
@@ -37,7 +43,8 @@ export function ResultsStage({ snap, s }: { snap: ScreenSnapshot; s: Strings }) 
         </div>
       </div>
 
-      <div ref={labelsRef} className="flex min-h-0 flex-1 items-stretch justify-center gap-[2.4vw]">
+      <div className={`grid min-h-0 flex-1 gap-[2.4vw] ${board ? "grid-cols-[1.3fr_1fr]" : "grid-cols-1"}`}>
+      <div ref={labelsRef} className={`flex min-h-0 items-stretch justify-center ${board ? "gap-[1.4vw]" : "gap-[2.4vw]"}`}>
         {round.options.map((opt, i) => {
           const hers = reveal.birthdayChoices.includes(i);
           const count = reveal.distribution[i];
@@ -92,6 +99,10 @@ export function ResultsStage({ snap, s }: { snap: ScreenSnapshot; s: Strings }) 
             </div>
           );
         })}
+      </div>
+      {board && (
+        <Scoreboard standings={snap.standings!} s={s} template={game.template} seed={round.index} animate={animate} />
+      )}
       </div>
     </div>
   );
