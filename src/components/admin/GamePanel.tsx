@@ -50,6 +50,8 @@ export function GamePanel({
   const primary = suggestedAction(ctx);
   const lastRound = game.currentIndex >= game.totalRounds - 1;
   const hasPractice = snap.questions.some((q) => q.practice && q.active);
+  // "Random players as answers" questions need at least this many guests to fill every answer.
+  const needPlayers = Math.max(0, ...snap.questions.filter((q) => q.active && q.optionsSource === "players").map((q) => q.options.length));
   const waitingForHer =
     !!round && round.answerMode === "star" && !round.birthdayLocked && (game.state === "WAITING_FOR_BIRTHDAY" || game.state === "QUESTION_CLOSED");
 
@@ -108,6 +110,9 @@ export function GamePanel({
               </p>
             )}
             {snap.players.length === 0 && <p className="rounded-2xl bg-ink-800 p-3 text-mute">{s.adminNoPlayersWarn}</p>}
+            {needPlayers > 0 && snap.players.length > 0 && snap.players.length < needPlayers && (
+              <p className="rounded-2xl border-2 border-gold bg-gold/10 p-3 font-bold">{s.adminFewForPlayers(needPlayers, snap.players.length)}</p>
+            )}
           </div>
         )}
 

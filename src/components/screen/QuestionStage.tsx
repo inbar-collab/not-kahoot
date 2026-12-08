@@ -29,7 +29,8 @@ export function QuestionStage({
   const { game } = snap;
   const round = snap.round!;
   const open = game.state === "QUESTION_OPEN";
-  const waiting = game.state === "WAITING_FOR_BIRTHDAY";
+  // Only the star's own questions wait for the star (a crowd question passes through this state for a moment).
+  const waiting = game.state === "WAITING_FOR_BIRTHDAY" && round.answerMode === "star";
   const questionRef = useAutoFit<HTMLDivElement>([round.id, round.text], { maxVh: 0.07, maxVw: 0.05, minVh: 0.03 });
   // One shared size for all answers, so the tiles look even.
   const optionsRef = useAutoFit<HTMLDivElement>([round.id, round.options.join("|")], { maxVh: 0.05, maxVw: 0.04, minVh: 0.022 });
