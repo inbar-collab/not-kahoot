@@ -12,10 +12,32 @@ export interface StringsContext {
   birthdayGender?: Gender;
   birthdayName?: string;
   template?: TemplateId;
+  /** The game's default answer mode: a "crowd decides" game has no star to know. */
+  answerMode?: AnswerMode;
 }
 
 export function getStrings(ctx: StringsContext | null | undefined = {}): Strings {
-  return ctx?.locale === "en" ? en(ctx ?? {}) : he(ctx ?? {});
+  const base = ctx?.locale === "en" ? en(ctx ?? {}) : he(ctx ?? {});
+  return ctx?.answerMode === "popular" ? { ...base, ...crowdLines(ctx.locale ?? "he") } : base;
+}
+
+/** In a game where the crowd decides, the lines that talk about knowing the star talk about reading the room. */
+function crowdLines(locale: Locale): Partial<Strings> {
+  return locale === "en"
+    ? {
+        joinSubtitle: "What will the crowd pick? 👥",
+        scrIntroLine1: "Tonight",
+        scrIntroLine2: () => "the crowd decides! 👥",
+        scrRules: ["Every question: what will most people pick?", "Answer on your phone. No take-backs!", "Go with the crowd = 1 point."],
+        scrFinaleTease: "The one who reads the room best is…",
+      }
+    : {
+        joinSubtitle: "מה הרוב יחליט? 👥",
+        scrIntroLine1: "הערב",
+        scrIntroLine2: () => "הרוב קובע! 👥",
+        scrRules: ["בכל שאלה – מה לדעתכם רוב החבר׳ה יבחרו?", "עונים בטלפון. אחרי הלחיצה אין חרטות!", "הלכתם עם הרוב = נקודה."],
+        scrFinaleTease: "מי שהכי קרא את החבר׳ה הוא…",
+      };
 }
 
 /** Picks one line from a list, the same one on every screen for a given seed. */

@@ -78,6 +78,8 @@ export interface PublicGame {
   allowLateJoin: boolean;
   /** Autopilot: reveal, results and the next question run by themselves. */
   autoAdvance: boolean;
+  /** The game's default for who decides the right answer. */
+  answerMode: AnswerMode;
   /** Server clock at the time the snapshot was built (ISO). */
   serverNow: string;
 }

@@ -44,6 +44,7 @@ function publicGame(b: GameBundle): PublicGame {
     soundsEnabled: g.sounds_enabled,
     allowLateJoin: g.allow_late_join,
     autoAdvance: g.auto_advance,
+    answerMode: g.answer_mode ?? "star",
     serverNow: new Date().toISOString(),
   };
 }
