@@ -26,6 +26,8 @@ export interface GameRow {
   auto_advance: boolean;
   /** Right answers earn more the faster they came. */
   speed_points: boolean;
+  /** Ask the scored questions in a random order (practice stays first). */
+  shuffle_questions: boolean;
   /** Default for who decides the right answer. */
   answer_mode: AnswerMode;
   state: GameState;

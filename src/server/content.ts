@@ -52,6 +52,7 @@ export async function updateSettings(game: GameRow, input: Record<string, unknow
   if ("questionSeconds" in input) patch.question_seconds = intOrNull(input.questionSeconds, 0, 600) ?? 0;
   if ("autoAdvance" in input) patch.auto_advance = !!input.autoAdvance;
   if ("speedPoints" in input) patch.speed_points = !!input.speedPoints;
+  if ("shuffleQuestions" in input) patch.shuffle_questions = !!input.shuffleQuestions;
   if ("answerMode" in input) {
     if (!ANSWER_MODES.includes(input.answerMode as AnswerMode)) throw new ApiError("settings_invalid");
     patch.answer_mode = input.answerMode;

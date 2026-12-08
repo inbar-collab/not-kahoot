@@ -501,6 +501,8 @@ function he(ctx: StringsContext) {
     stSpeed: "⚡ נקודות על מהירות",
     stSpeedHint: "תשובה נכונה שווה 500 נקודות, ועוד עד 500 לפי כמה מהר עניתם. תשובה לא נכונה שווה 0, גם אם הייתה מהירה. שאלות תרגול לא נספרות.",
     scrScoreboard: "🏆 טבלת הניקוד",
+    stShuffle: "🔀 ערבוב סדר השאלות",
+    stShuffleHint: "השאלות יופיעו בסדר אקראי בכל פעם שהמשחק מתחיל. שאלות התרגול תמיד נשארות ראשונות.",
     scrMore: (n: number) => `ועוד ${n}`,
     dreidelLines: {
       "נ": "נ – נס גדול! אף אחד לא זז מהמקום 😅",
@@ -1000,6 +1002,8 @@ function en(ctx: StringsContext): Strings {
     stSpeed: "⚡ Points for speed",
     stSpeedHint: "A right answer is worth 500 points, plus up to 500 more for answering fast. A wrong answer is worth 0, however fast. Practice questions don't count.",
     scrScoreboard: "🏆 Scoreboard",
+    stShuffle: "🔀 Shuffle the questions",
+    stShuffleHint: "The questions come in a random order every time the game starts. Practice questions always stay first.",
     scrMore: (n: number) => `+${n} more`,
     dreidelLines: {
       "נ": "Nun – a great miracle: nobody moved 😅",

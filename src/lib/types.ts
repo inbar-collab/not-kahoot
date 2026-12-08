@@ -222,6 +222,8 @@ export interface AdminSettings {
   /** Default for who decides the right answer. */
   answerMode: AnswerMode;
   speedPoints: boolean;
+  /** Scored questions come in a random order each time the game starts. */
+  shuffleQuestions: boolean;
 }
 
 export interface AdminSnapshot {

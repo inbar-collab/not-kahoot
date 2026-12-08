@@ -52,19 +52,20 @@ export function validCorrect(correct: number[] | null | undefined, optionCount: 
 }
 
 /**
- * Picks the questions for this run (active ones, in editor order, limited to
- * the configured number; an active practice question goes first and does not
- * count toward the limit) and gives every question without its own photo a
+ * Picks the questions for this run (active ones, in editor order or shuffled
+ * when the game asks for it, limited to the configured number; the practice
+ * questions go first, in their order, and don't count toward the limit) and gives every question without its own photo a
  * library photo: shuffled, no repeats until the library is used up, then a
  * fresh shuffle. Done once at start so it stays stable across refreshes.
  */
 export function buildRounds(
-  game: Pick<GameRow, "num_questions" | "answer_mode">,
+  game: Pick<GameRow, "num_questions" | "answer_mode"> & Partial<Pick<GameRow, "shuffle_questions">>,
   questions: QuestionRow[],
   library: LibraryPhotoRow[],
 ): RoundSeed[] {
   const practice = questions.filter((q) => q.active && q.is_practice).slice(0, MAX_PRACTICE);
-  const scored = questions.filter((q) => q.active && !q.is_practice).slice(0, plannedRoundCount(game, questions));
+  const pool = questions.filter((q) => q.active && !q.is_practice);
+  const scored = (game.shuffle_questions ? shuffle(pool) : pool).slice(0, plannedRoundCount(game, questions));
   const chosen = [...practice, ...scored];
   let deck: string[] = [];
   const draw = (): string | null => {

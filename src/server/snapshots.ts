@@ -235,6 +235,7 @@ export function adminSnapshot(b: AdminBundle): AdminSnapshot {
       autoAdvance: g.auto_advance,
       answerMode: g.answer_mode ?? "star",
       speedPoints: !!g.speed_points,
+      shuffleQuestions: !!g.shuffle_questions,
     },
     birthdayToken: g.birthday_token,
     players: b.players.map(publicPlayer),

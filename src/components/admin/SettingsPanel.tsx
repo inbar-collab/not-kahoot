@@ -47,6 +47,7 @@ export function SettingsPanel({ snap, s, actions }: { snap: AdminSnapshot; s: St
             delete rest.autoAdvance;
             delete rest.answerMode;
             delete rest.speedPoints;
+            delete rest.shuffleQuestions;
             void actions.run("settings", { settings: rest }, s.saved);
           }}
         >
@@ -216,6 +217,8 @@ export function TimerSettings({ snap, s, actions }: { snap: AdminSnapshot; s: St
         {autoAdvance && questionSeconds === 0 && <p className="rounded-2xl bg-ink-800 p-3 text-base">{s.stAutoNoTimer}</p>}
         <Toggle label={s.stSpeed} on={snap.settings.speedPoints} onChange={(v) => save({ speedPoints: v })} />
         <p className="-mt-2 text-base text-mute">{s.stSpeedHint}</p>
+        <Toggle label={s.stShuffle} on={snap.settings.shuffleQuestions} onChange={(v) => save({ shuffleQuestions: v })} />
+        <p className="-mt-2 text-base text-mute">{s.stShuffleHint}</p>
       </div>
     </Section>
   );
