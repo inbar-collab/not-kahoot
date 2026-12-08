@@ -212,6 +212,7 @@ function RoundView({ snap, s, token, refresh, msInState }: Props) {
                 index={i}
                 label={opt}
                 onClick={() => void answer(i)}
+                player={round.optionPlayers?.[i] ?? null}
                 delay={0.05 + i * 0.06}
                 wide={round.options.length % 2 === 1 && i === round.options.length - 1}
               />
@@ -235,7 +236,7 @@ function RoundView({ snap, s, token, refresh, msInState }: Props) {
         {chosen !== null ? (
           <>
             <div className="w-[62%] max-w-[240px]" aria-hidden>
-              <ChoiceCard index={chosen} label={round.options[chosen]} selected />
+              <ChoiceCard index={chosen} label={round.options[chosen]} selected player={round.optionPlayers?.[chosen] ?? null} />
             </div>
             <p className="font-display text-4xl font-black" role="status">
               {s.guestRegistered}
@@ -331,7 +332,11 @@ function RevealView({ snap, s, msInState }: Omit<Props, "token" | "refresh">) {
         <div className="mt-2 flex flex-col gap-2">
           {reveal.birthdayChoices.map((c) => (
             <div key={c} className={`tile tile-${c} flex items-center gap-3 rounded-2xl px-4 py-2.5 text-start text-xl font-bold`}>
-              <AnswerShape index={c} className="h-7 w-7 shrink-0" />
+              {round.optionPlayers?.[c] ? (
+                <Avatar player={round.optionPlayers[c]!} size={36} className="ring-2 ring-white/80" />
+              ) : (
+                <AnswerShape index={c} className="h-7 w-7 shrink-0" />
+              )}
               {round.options[c]}
             </div>
           ))}

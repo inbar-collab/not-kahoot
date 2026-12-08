@@ -5,6 +5,7 @@ import { roundLabel, type Strings } from "@/lib/strings";
 import type { ScreenSnapshot } from "@/lib/types";
 import type { SoundName } from "@/lib/sound";
 import { AnswerShape } from "../ui/AnswerShape";
+import { Avatar } from "../ui/Avatar";
 import { QuestionTimer } from "../ui/QuestionTimer";
 import { ModeBadge } from "../ui/ModeBadge";
 import { Portrait } from "../ui/Portrait";
@@ -121,7 +122,11 @@ export function QuestionStage({
               open ? "" : "opacity-80"
             } ${round.options.length % 2 === 1 && i === round.options.length - 1 ? "col-span-2" : ""}`}
           >
-            <AnswerShape index={i} className="h-[6vh] w-[6vh] shrink-0 drop-shadow" />
+            {round.optionPlayers?.[i] ? (
+              <Avatar player={round.optionPlayers[i]!} size={80} className="!h-[7vh] !w-[7vh] shrink-0 ring-[0.4vh] ring-white/90" />
+            ) : (
+              <AnswerShape index={i} className="h-[6vh] w-[6vh] shrink-0 drop-shadow" />
+            )}
             <div data-fit className="flex h-full min-w-0 flex-1 items-center overflow-hidden py-[1vh]">
               <span className="font-bold leading-tight [overflow-wrap:anywhere]" style={{ fontSize: "var(--fit)" }}>
                 {opt}

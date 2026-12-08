@@ -1,6 +1,6 @@
 import "server-only";
 import { randomInt } from "node:crypto";
-import type { AnswerMode } from "@/lib/types";
+import type { AnswerMode, OptionsSource } from "@/lib/types";
 import type { GameRow, LibraryPhotoRow, QuestionRow } from "./rows";
 
 /** Scored questions that a new game will ask (the practice question is extra). */
@@ -28,13 +28,19 @@ export interface RoundSeed {
   answer_mode: AnswerMode;
   /** The right answer(s), for preset rounds. */
   correct: number[] | null;
+  options_source: OptionsSource;
 }
 
 /**
  * The mode a question plays in: its own, or the quiz default. "Set in
  * advance" without a valid marked answer falls back to the star answering.
  */
-export function resolveMode(q: Pick<QuestionRow, "answer_mode" | "correct" | "options">, quizDefault: AnswerMode): AnswerMode {
+export function resolveMode(
+  q: Pick<QuestionRow, "answer_mode" | "correct" | "options"> & { options_source?: OptionsSource },
+  quizDefault: AnswerMode,
+): AnswerMode {
+  // Players as answers: the guests vote, the most voted player wins.
+  if (q.options_source === "players") return "popular";
   const mode = q.answer_mode ?? quizDefault;
   if (mode === "preset" && !validCorrect(q.correct, q.options.length)) return "star";
   return mode;
@@ -74,7 +80,7 @@ export function buildRounds(
     seconds: q.seconds ?? null,
     ...(() => {
       const mode = resolveMode(q, game.answer_mode ?? "star");
-      return { answer_mode: mode, correct: mode === "preset" ? q.correct : null };
+      return { answer_mode: mode, correct: mode === "preset" ? q.correct : null, options_source: q.options_source ?? "fixed" };
     })(),
   }));
 }

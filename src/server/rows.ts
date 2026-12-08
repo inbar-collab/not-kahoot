@@ -1,5 +1,5 @@
 // Row shapes as stored in Postgres (see supabase/migrations).
-import type { AnswerMode, GameState, Gender, Locale, TemplateId } from "@/lib/types";
+import type { AnswerMode, GameState, Gender, Locale, OptionsSource, TemplateId } from "@/lib/types";
 
 export interface GameRow {
   id: string;
@@ -47,6 +47,8 @@ export interface QuestionRow {
   answer_mode: AnswerMode | null;
   /** The right answer(s) when set in advance. */
   correct: number[] | null;
+  /** "players": random players are the answers (options hold one placeholder per slot). */
+  options_source: OptionsSource;
   created_at: string;
 }
 
@@ -88,6 +90,9 @@ export interface RoundRow {
   seconds: number | null;
   /** Resolved when the game starts. */
   answer_mode: AnswerMode;
+  options_source: OptionsSource;
+  /** For "players" rounds: who was picked, in the order of options (set when it first opens). */
+  option_player_ids: string[] | null;
 }
 
 export interface AnswerRow {

@@ -87,8 +87,15 @@ async function getQuestion(game: GameRow, id: unknown): Promise<QuestionRow> {
 
 export async function saveQuestion(game: GameRow, input: Record<string, unknown>): Promise<string> {
   // "seconds": null = the quiz default, 0 = no timer, otherwise the limit.
-  const base = cleanQuestion(input);
+  // Players as answers: only the question is written; the answers are N
+  // placeholder slots, filled with random players when the question opens.
+  const fromPlayers = input.optionsSource === "players";
+  const slots = fromPlayers ? intOrNull(input.playerCount, 2, 4) ?? 4 : 0;
+  const base = fromPlayers
+    ? { text: cleanQuestion({ text: input.text, options: ["a", "b"] }).text, options: Array.from({ length: slots }, () => "🎲") }
+    : cleanQuestion(input);
   const q: Record<string, unknown> = { ...base, ...("seconds" in input ? { seconds: intOrNull(input.seconds, 0, 600) } : {}) };
+  if ("optionsSource" in input) q.options_source = fromPlayers ? "players" : "fixed";
   // Who decides the right answer: null = the quiz default.
   if ("answerMode" in input) {
     if (input.answerMode !== null && !ANSWER_MODES.includes(input.answerMode as AnswerMode)) throw new ApiError("question_invalid");

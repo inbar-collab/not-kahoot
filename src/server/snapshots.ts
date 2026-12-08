@@ -58,7 +58,8 @@ export function publicPlayer(p: PlayerRow): PublicPlayer {
   };
 }
 
-function roundBase(r: RoundRow, g: GameBundle["game"]): RoundBase {
+function roundBase(r: RoundRow, g: GameBundle["game"], players: PlayerRow[] = []): RoundBase {
+  const byId = new Map(players.map((p) => [p.id, p]));
   return {
     id: r.id,
     index: r.round_index,
@@ -68,6 +69,13 @@ function roundBase(r: RoundRow, g: GameBundle["game"]): RoundBase {
     practice: r.is_practice,
     seconds: effectiveSeconds(r.seconds, g.question_seconds),
     answerMode: r.answer_mode ?? "star",
+    optionPlayers:
+      r.options_source === "players" && r.option_player_ids
+        ? r.option_player_ids.map((id) => {
+            const p = byId.get(id);
+            return p ? publicPlayer(p) : null;
+          })
+        : null,
   };
 }
 
@@ -114,7 +122,7 @@ export function screenSnapshot(b: GameBundle): ScreenSnapshot {
     players: b.players.map(publicPlayer),
     round: r
       ? {
-          ...roundBase(r, b.game),
+          ...roundBase(r, b.game, b.players),
           answeredCount: answers.filter((a) => a.roundId === r.id).length,
           eligibleCount: b.players.length,
           reveal: r.revealed_at ? revealFor(b, r) : null,
@@ -153,7 +161,7 @@ export function buildGuest(b: GameBundle, player: PlayerRow | null, status: Gues
     playerCount: b.players.length,
     round: r
       ? {
-          ...roundBase(r, b.game),
+          ...roundBase(r, b.game, b.players),
           myChoice: mine ? mine.choice : null,
           reveal: revealed
             ? {
@@ -183,7 +191,7 @@ export function birthdaySnapshot(b: GameBundle): BirthdaySnapshot {
     game: publicGame(b),
     round: r
       ? {
-          ...roundBase(r, b.game),
+          ...roundBase(r, b.game, b.players),
           // A preset or crowd-decided answer is not "theirs": never send it to the star early.
           myChoices: r.answer_mode === "star" ? r.birthday_choices : null,
           locked: r.answer_mode === "star" && !!r.birthday_locked_at,
@@ -224,7 +232,7 @@ export function adminSnapshot(b: AdminBundle): AdminSnapshot {
     players: b.players.map(publicPlayer),
     round: r
       ? {
-          ...roundBase(r, b.game),
+          ...roundBase(r, b.game, b.players),
           opened: !!r.opened_at,
           revealed: !!r.revealed_at,
           birthdayLocked: !!r.birthday_locked_at,
@@ -256,6 +264,7 @@ export function adminSnapshot(b: AdminBundle): AdminSnapshot {
       seconds: q.seconds,
       answerMode: q.answer_mode ?? null,
       correct: q.correct ?? null,
+      optionsSource: q.options_source ?? "fixed",
     })),
     library: b.library.map((p) => ({ id: p.id, url: publicPhotoUrl(p.path)! })),
     activeQuestionCount: b.questions.filter((q) => q.active && !q.is_practice).length,

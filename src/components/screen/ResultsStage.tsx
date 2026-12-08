@@ -76,9 +76,13 @@ export function ResultsStage({ snap, s }: { snap: ScreenSnapshot; s: Strings }) 
               </div>
               {/* the label */}
               <div className={`mt-[1.4vh] flex h-[12vh] w-full shrink-0 items-start gap-[0.6vw] ${hers ? "" : "opacity-60"}`}>
-                <span className={`tile tile-${i} flex h-[4.4vh] w-[4.4vh] shrink-0 items-center justify-center rounded-[1vh] ${hers ? "" : "tile-dim"}`}>
-                  <AnswerShape index={i} className="h-[2.8vh] w-[2.8vh]" />
-                </span>
+                {round.optionPlayers?.[i] ? (
+                  <Avatar player={round.optionPlayers[i]!} size={48} className={`!h-[5vh] !w-[5vh] shrink-0 ${hers ? "" : "opacity-60"}`} />
+                ) : (
+                  <span className={`tile tile-${i} flex h-[4.4vh] w-[4.4vh] shrink-0 items-center justify-center rounded-[1vh] ${hers ? "" : "tile-dim"}`}>
+                    <AnswerShape index={i} className="h-[2.8vh] w-[2.8vh]" />
+                  </span>
+                )}
                 <div data-fit className="flex h-full min-w-0 flex-1 overflow-hidden">
                   <span className={`font-bold leading-tight [overflow-wrap:anywhere] ${hers ? "text-cream" : "text-mute"}`} style={{ fontSize: "var(--fit)" }}>
                     {opt}

@@ -6,7 +6,9 @@
 // Colors come from the event's theme.
 import type { ReactNode } from "react";
 import { motion } from "motion/react";
+import type { PublicPlayer } from "@/lib/types";
 import { AnswerShape } from "./AnswerShape";
+import { Avatar } from "./Avatar";
 
 /** Round avatar slot / segmented progress / score: the top bar. */
 export function SoftTopBar({
@@ -91,6 +93,7 @@ export function ChoiceCard({
   onClick,
   delay = 0,
   wide = false,
+  player = null,
 }: {
   index: number;
   label: string;
@@ -102,6 +105,8 @@ export function ChoiceCard({
   delay?: number;
   /** Spans both columns (the odd one out of three). */
   wide?: boolean;
+  /** "Random players as answers": this answer is a player; show their face. */
+  player?: PublicPlayer | null;
 }) {
   const { emoji, text } = splitEmoji(label);
   return (
@@ -121,7 +126,13 @@ export function ChoiceCard({
       } ${selected ? "choice-on" : ""}`}
     >
       <span className="choice-blob flex h-[5.4rem] w-[5.4rem] items-center justify-center rounded-full" aria-hidden>
-        {emoji ? <span className="text-[3rem] leading-none drop-shadow-sm">{emoji}</span> : <AnswerShape index={index} className="h-10 w-10 text-[var(--tile)]" />}
+        {player ? (
+          <Avatar player={player} size={86} className="!h-[5.4rem] !w-[5.4rem] ring-[3px] ring-[var(--tile)]" />
+        ) : emoji ? (
+          <span className="text-[3rem] leading-none drop-shadow-sm">{emoji}</span>
+        ) : (
+          <AnswerShape index={index} className="h-10 w-10 text-[var(--tile)]" />
+        )}
       </span>
       <span className="text-[1.15rem] font-bold leading-tight [overflow-wrap:anywhere]">{text}</span>
       {checkbox && (

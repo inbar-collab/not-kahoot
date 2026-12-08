@@ -70,6 +70,7 @@ export async function runControl(gameId: string, action: ControlAction): Promise
       if (e) throw e;
       status = data;
     } else {
+      if (plan.roundEffect === "open") await assignPlayers(game.id, rounds, plan.roundIndex);
       const { data, error: e } = await db().rpc("apply_transition", {
         p_game_id: game.id,
         p_expected_version: game.version,
@@ -87,6 +88,17 @@ export async function runControl(gameId: string, action: ControlAction): Promise
     return;
   }
   throw new ApiError("conflict", 409);
+}
+
+/**
+ * "Random players as answers": picks the players the first time the round
+ * opens (the database makes the pick once, at random, among active players).
+ */
+async function assignPlayers(gameId: string, rounds: RoundRow[], roundIndex: number | null): Promise<void> {
+  const r = rounds.find((x) => x.round_index === roundIndex);
+  if (!r || r.options_source !== "players" || r.option_player_ids) return;
+  const { error } = await db().rpc("assign_player_options", { p_game_id: gameId, p_round_id: r.id });
+  if (error) throw error;
 }
 
 /**
@@ -184,6 +196,7 @@ export async function runAutopilot(gameId: string): Promise<boolean> {
     // The machine only needs the questions to plan "start", which autopilot never does.
     const plan = planTransition(machineContext(game, rounds, []), action);
     if (!plan.ok) break;
+    if (plan.plan.roundEffect === "open") await assignPlayers(game.id, rounds, plan.plan.roundIndex);
     const { data: status, error: e } = await db().rpc("apply_transition", {
       p_game_id: game.id,
       p_expected_version: game.version,

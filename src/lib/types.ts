@@ -27,6 +27,9 @@ export type Locale = "he" | "en";
 export const ANSWER_MODES = ["star", "preset", "popular"] as const;
 export type AnswerMode = (typeof ANSWER_MODES)[number];
 
+/** Where a question's answers come from: written by the host, or random players from the game. */
+export type OptionsSource = "fixed" | "players";
+
 export const TEMPLATE_IDS = [
   "birthday",
   "kids_birthday",
@@ -110,6 +113,11 @@ export interface RoundBase {
   seconds: number;
   /** Who decides the right answer for this question. */
   answerMode: AnswerMode;
+  /**
+   * For "random players as answers": the player behind each option (null if
+   * they have left). Null for written answers, and before the players are picked.
+   */
+  optionPlayers: (PublicPlayer | null)[] | null;
 }
 
 export interface RoundReveal {
@@ -174,6 +182,8 @@ export interface AdminQuestion {
   answerMode: AnswerMode | null;
   /** The right answer(s), for "set in advance". */
   correct: number[] | null;
+  /** Written answers, or random players (then options.length = how many). */
+  optionsSource: OptionsSource;
 }
 
 export interface AdminLibraryPhoto {

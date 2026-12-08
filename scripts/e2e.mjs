@@ -104,7 +104,9 @@ const shot = (page, name, fullPage = false) => (OUT ? page.screenshot({ path: OU
   // Fairness checks via API before her lock.
   const bSnap = await (await fetch(`${BASE}/api/games/${code}/birthday`, { headers: { authorization: 'Bearer ' + bdayToken } })).json();
   const bStr = JSON.stringify(bSnap);
-  if (/answered|distribution|score|players|standings/i.test(Object.keys(bSnap).join() + Object.keys(bSnap.round || {}).join())) throw new Error('birthday snapshot leaks: ' + bStr);
+  // (optionPlayers = the players shown as answers in a "random players" question: public, and null here)
+  const bKeys = [...Object.keys(bSnap), ...Object.keys(bSnap.round || {})].filter((k) => k !== 'optionPlayers');
+  if (/answered|distribution|score|players|standings/i.test(bKeys.join())) throw new Error('birthday snapshot leaks: ' + bStr);
 
   await g1.getByRole('button', { name: /קפה שחור/ }).click();
   await g1.getByText('נרשם!').waitFor();

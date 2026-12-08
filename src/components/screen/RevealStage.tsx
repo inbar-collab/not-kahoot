@@ -91,6 +91,9 @@ export function RevealStage({
             initial={{ opacity: 0 }}
             animate={{ opacity: showAnswer ? 1 : 0 }}
           >
+            {mode === "popular" ? (
+              <CrowdChart round={round} reveal={reveal} s={s} showMargin={showCount} />
+            ) : (
             <div className="flex items-center gap-[3vw]">
               <motion.div
                 initial={{ scale: 0.6, rotate: -8 }}
@@ -106,6 +109,7 @@ export function RevealStage({
                 empty={s.scrNoVotes}
               />
             </div>
+            )}
 
             <div className="mt-[4vh] min-h-[16vh]">
               {showCount && (
@@ -147,6 +151,77 @@ export function RevealStage({
           </motion.div>
         )}
       </AnimatePresence>
+    </div>
+  );
+}
+
+/**
+ * "The crowd decides": how the votes split, as bars that grow to their
+ * count, the winner(s) lit up, and how much the winner won by (or a tie).
+ */
+function CrowdChart({
+  round,
+  reveal,
+  s,
+  showMargin,
+}: {
+  round: NonNullable<ScreenSnapshot["round"]>;
+  reveal: NonNullable<NonNullable<ScreenSnapshot["round"]>["reveal"]>;
+  s: Strings;
+  showMargin: boolean;
+}) {
+  const counts = reveal.distribution;
+  const top = Math.max(0, ...counts);
+  const max = Math.max(1, top);
+  const leaders = counts.filter((n) => n === top).length;
+  const second = Math.max(0, ...counts.filter((n) => n !== top));
+  const margin =
+    top === 0 ? s.scrNoVotes : leaders > 1 ? s.scrTieTop(top) : s.scrWonBy(top - second);
+  return (
+    <div className="flex w-[min(78vw,1400px)] flex-col items-stretch gap-[1.6vh]">
+      <div className="flex h-[7vh] items-center justify-center">
+        {showMargin && (
+          <motion.p
+            initial={{ scale: 0.5, opacity: 0, rotate: -3 }}
+            animate={{ scale: 1, opacity: 1, rotate: 0 }}
+            transition={{ type: "spring", stiffness: 260, damping: 13 }}
+            className="chip !bg-gold px-[2vw] py-[0.8vh] font-display text-[min(4.4vh,3.6vw)] !text-ink-950"
+            role="status"
+          >
+            {leaders === 1 && top > 0 ? "🏆 " : ""}
+            {margin}
+          </motion.p>
+        )}
+      </div>
+      {round.options.map((opt, i) => {
+        const n = counts[i] ?? 0;
+        const win = reveal.birthdayChoices.includes(i);
+        const player = round.optionPlayers?.[i] ?? null;
+        return (
+          <div key={i} className={`flex items-center gap-[1.2vw] ${win || top === 0 ? "" : "opacity-60"}`}>
+            {player ? (
+              <Avatar player={player} size={72} className={`!h-[7vh] !w-[7vh] shrink-0 ${win ? "ring-[0.5vh] ring-gold" : ""}`} />
+            ) : (
+              <span className={`tile tile-${i} flex h-[6.4vh] w-[6.4vh] shrink-0 items-center justify-center rounded-[1.4vh]`}>
+                <AnswerShape index={i} className="h-[3.6vh] w-[3.6vh]" />
+              </span>
+            )}
+            <bdi className="w-[20vw] shrink-0 truncate text-start font-display text-[min(3.6vh,2.8vw)] font-bold">{opt}</bdi>
+            <div className="relative h-[6.4vh] flex-1 overflow-hidden rounded-full bg-ink-800/60">
+              <motion.div
+                className={`tile tile-${i} absolute inset-y-0 start-0 rounded-full ${win ? "" : "tile-dim"}`}
+                initial={{ width: "0%" }}
+                animate={{ width: `${Math.max(n ? 8 : 0, (n / max) * 100)}%` }}
+                transition={{ delay: 0.3 + i * 0.15, duration: 1, ease: [0.2, 0.8, 0.2, 1] }}
+              />
+            </div>
+            <span className="flex w-[9vw] shrink-0 items-center justify-end gap-[0.5vw] font-display text-[min(4vh,3.2vw)] font-black tabular-nums">
+              {win && top > 0 && <span aria-hidden>👑</span>}
+              <span title={s.scrVotes(n)}>{n}</span>
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }

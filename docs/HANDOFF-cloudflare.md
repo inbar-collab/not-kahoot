@@ -15,17 +15,18 @@
 - **Repo:**
   - OpenNext adapter set up: `wrangler.jsonc` (Worker `event-quiz`, `keep_vars: true` so the variables and secrets above survive deploys) and `open-next.config.ts`.
   - `npx opennextjs-cloudflare build` succeeds locally. It warns that Node middleware (`src/proxy.ts`) and Cache Components are only partly supported on Cloudflare.
-- **Pushed features:** Hanukkah template, question timer and autopilot, the soft "product quiz" phone design, and answer modes (who decides the right answer).
+- **Pushed features:** Hanukkah template, question timer and autopilot, the soft "product quiz" phone design, answer modes (who decides the right answer), and random players as answers with a vote chart on crowd reveals.
 
 ### Not done yet, in order
 
 1. **Database:**
    - Wait for `get_project` to show `ACTIVE_HEALTHY`.
-   - Apply these three migrations with Supabase MCP `apply_migration` (name + file contents), in order:
+   - Apply these four migrations with Supabase MCP `apply_migration` (name + file contents), in order:
      1. `supabase/migrations/20261206000000_hanukkah_template.sql`
      2. `supabase/migrations/20261206000100_question_timer.sql`
      3. `supabase/migrations/20261207000000_answer_modes.sql` (answer modes: the star / set in advance / the crowd decides; adds `lock_popular`, updates `start_game` and `birthday_lock`)
-   - The current code reads the new columns, so games won't load anywhere (Vercel or Cloudflare) until all three are applied.
+     4. `supabase/migrations/20261208000000_player_answers.sql` (random players as answers: `options_source`, `option_player_ids`, `assign_player_options`, updates `start_game`)
+   - The current code reads the new columns, so games won't load anywhere (Vercel or Cloudflare) until all four are applied.
    - Confirm with `list_migrations`.
 2. **Automatic deploys from GitHub (Workers Builds),** through the `cloudflare` MCP server (`mcp__cloudflare__execute`).
    - A GitHub connection for org `inbar-collab` already exists (`provider_account_id` `346214457`, made for the `shelfit` Worker), and its build token can be reused (`build_token_uuid` `20bc7dbf-df8d-49b4-907d-3eec06b108a0`).
